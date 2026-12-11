@@ -25,7 +25,7 @@ import {
   subscribeIncomingInvites,
   subscribeLatestMessage,
 } from './lib/firebaseSync';
-import { initNativePush } from './lib/nativePush';
+import { initNativePush, syncSavedFcmToken } from './lib/nativePush';
 import {
   hapticLight,
   hapticSuccess,
@@ -177,6 +177,7 @@ export default function App() {
   challengeGameRef.current = challengeGame;
 
   useEffect(() => {
+    initNativePush();
     syncNativeStatusBar();
     const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
     const onChange = () => syncNativeStatusBar();
@@ -220,6 +221,7 @@ export default function App() {
       return;
     }
     initNativePush();
+    syncSavedFcmToken();
     const unsub = subscribeIncomingInvites((list) => {
       setIncomingInvites(list);
     });
@@ -375,19 +377,36 @@ export default function App() {
         ? 0
         : promoTrack - 1;
 
+  const maxPromoTrack = promoSlides.length - 1;
+
   const stepPromo = (delta) => {
     setPromoAnimate(true);
-    setPromoTrack((t) => t + delta);
+    setPromoTrack((t) => {
+      const next = t + delta;
+      if (next > maxPromoTrack) return 1;
+      if (next < 0) return PROMO_SLIDES.length;
+      return next;
+    });
   };
 
   useEffect(() => {
     if (screen !== 'game' || view !== 'games' || activeGame?.id) return undefined;
     const id = setInterval(() => {
+      if (document.hidden) return;
       setPromoAnimate(true);
-      setPromoTrack((t) => t + 1);
+      setPromoTrack((t) => (t >= maxPromoTrack ? 1 : t + 1));
     }, 4200);
     return () => clearInterval(id);
-  }, [screen, view, activeGame?.id]);
+  }, [screen, view, activeGame?.id, maxPromoTrack]);
+
+  useEffect(() => {
+    if (promoTrack !== 0 && promoTrack !== maxPromoTrack) return undefined;
+    const id = setTimeout(() => {
+      setPromoAnimate(false);
+      setPromoTrack(promoTrack === 0 ? PROMO_SLIDES.length : 1);
+    }, 600);
+    return () => clearTimeout(id);
+  }, [promoTrack, maxPromoTrack]);
 
   useEffect(() => {
     if (screen !== 'game' || !session?.code) {
@@ -435,17 +454,43 @@ export default function App() {
     const myUid = auth.currentUser?.uid || session.me.uid;
     const unlock = () => unlockRingtoneAudio();
     window.addEventListener('pointerdown', unlock, { passive: true });
-    const unsub = subscribeIncomingCalls(session.code, myUid, (call) => {
-      setIncomingCall(call);
-      if (call) {
-        sendTurnNotification(
-          `${call.callerName || 'Partner'} is calling…`,
-          call.type === 'video' ? 'Incoming video call on Same Moon' : 'Incoming voice call on Same Moon',
-        );
-      }
-    });
+    let cancelled = false;
+    const unsubs = [];
+
+    const attachRoom = (code) => {
+      if (!code) return;
+      const unsub = subscribeIncomingCalls(code, myUid, (call) => {
+        if (cancelled) return;
+        if (call) {
+          setIncomingCall({ ...call, roomCode: code });
+          sendTurnNotification(
+            `${call.callerName || 'Partner'} is calling…`,
+            call.type === 'video' ? 'Incoming video call on Same Moon' : 'Incoming voice call on Same Moon',
+          );
+        } else {
+          setIncomingCall((prev) => (prev && prev.roomCode === code ? null : prev));
+        }
+      });
+      unsubs.push(unsub);
+    };
+
+    attachRoom(session.code);
+    listUserRooms()
+      .then((list) => {
+        if (cancelled) return;
+        const seen = new Set([session.code]);
+        for (const entry of list) {
+          if (entry?.roomCode && !seen.has(entry.roomCode)) {
+            seen.add(entry.roomCode);
+            attachRoom(entry.roomCode);
+          }
+        }
+      })
+      .catch(() => {});
+
     return () => {
-      unsub();
+      cancelled = true;
+      unsubs.forEach((fn) => fn());
       window.removeEventListener('pointerdown', unlock);
     };
   }, [screen, session?.code, session?.me?.uid]);
@@ -714,12 +759,18 @@ export default function App() {
     setScreen('home');
   };
 
-  const handleStartCall = async (type = 'audio', targetCode = session?.code, partnerName = session?.them?.name) => {
+  const handleStartCall = async (
+    type = 'audio',
+    targetCode = session?.code,
+    partnerName = session?.them?.name,
+    targetUid = '',
+  ) => {
     if (!targetCode || callCtrlRef.current) return;
     callMetaRef.current = { code: targetCode, type, connectedAt: 0 };
-    if (session?.them?.uid && targetCode === session?.code) {
+    const pushUid = targetUid || (targetCode === session?.code ? session?.them?.uid : '');
+    if (pushUid) {
       notifyPushRelay({
-        targetUid: session.them.uid,
+        targetUid: pushUid,
         title: type === 'video' ? 'Incoming video call' : 'Incoming voice call',
         body: `${session.me.name} is calling you`,
         data: { roomCode: targetCode, type: 'call', callType: type },
@@ -756,13 +807,15 @@ export default function App() {
   };
 
   const handleAcceptCall = async () => {
-    if (!incomingCall || !session?.code || callCtrlRef.current) return;
+    if (!incomingCall || callCtrlRef.current) return;
     const call = incomingCall;
+    const callCode = call.roomCode || session?.code;
+    if (!callCode) return;
     setIncomingCall(null);
-    callMetaRef.current = { code: session.code, type: call.type, connectedAt: Date.now() };
+    callMetaRef.current = { code: callCode, type: call.type, connectedAt: Date.now() };
     try {
       const ctrl = await answerCallSession({
-        roomCode: session.code,
+        roomCode: callCode,
         callId: call.id,
         type: call.type,
         onLocalStream: (localStream) =>
@@ -790,11 +843,13 @@ export default function App() {
   };
 
   const handleDeclineCall = async () => {
-    if (!incomingCall || !session?.code) return;
+    if (!incomingCall) return;
     const call = incomingCall;
+    const callCode = call.roomCode || session?.code;
+    if (!callCode) return;
     setIncomingCall(null);
-    await declineCall(session.code, call.id);
-    sendCallLogMessage(session.code, session.me.name, {
+    await declineCall(callCode, call.id);
+    sendCallLogMessage(callCode, session.me.name, {
       type: call.type,
       status: 'declined',
       duration: 0,
@@ -819,7 +874,7 @@ export default function App() {
     }
   };
 
-  const handleOpenGame = (game) => {
+  const openGameDirectly = (game) => {
     openSharedGame(game.id);
     if (!session || !game.getNextWaitingIndex) return;
     const nextIdx = game.getNextWaitingIndex(session);
@@ -827,6 +882,14 @@ export default function App() {
       updateCursor(game.id, nextIdx);
       setDraft({});
     }
+  };
+
+  const handleOpenGame = (game) => {
+    if (!session?.them && game.id !== 'us') {
+      setChallengeGame(game);
+      return;
+    }
+    openGameDirectly(game);
   };
 
   const selectedGame = activeGame?.id ? GAMES.find((g) => g.id === activeGame.id) || null : null;
@@ -910,7 +973,7 @@ export default function App() {
             onClose={() => setChallengeGame(null)}
             onStarted={(g) => {
               setChallengeGame(null);
-              handleOpenGame(g);
+              openGameDirectly(g);
             }}
           />
 
@@ -1133,7 +1196,7 @@ export default function App() {
               <ChatTab
                 onBack={() => setView('games')}
                 onOpenFriends={() => setView('friends')}
-                onStartCall={(type, code, name) => handleStartCall(type, code, name)}
+                onStartCall={(type, code, name, uid) => handleStartCall(type, code, name, uid)}
                 callActive={Boolean(callSession)}
               />
             ) : view === 'games' && !selectedGame ? (

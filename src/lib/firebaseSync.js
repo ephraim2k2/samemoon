@@ -316,7 +316,7 @@ export function subscribeRoomPlayers(code, onPlayers) {
   });
 }
 
-export async function sendChatMessage(code, name, text, image = '') {
+export async function sendChatMessage(code, name, text, image = '', replyTo = null) {
   const user = await ensureSignedIn();
   const payload = {
     uid: user.uid,
@@ -325,6 +325,13 @@ export async function sendChatMessage(code, name, text, image = '') {
   };
   if (text) payload.text = text;
   if (image) payload.image = image;
+  if (replyTo && replyTo.id) {
+    payload.replyTo = {
+      id: String(replyTo.id).slice(0, 64),
+      name: String(replyTo.name || 'Friend').slice(0, 20),
+      text: String(replyTo.text || '').slice(0, 140),
+    };
+  }
   await addDoc(collection(db, 'rooms', code, 'messages'), payload);
 }
 

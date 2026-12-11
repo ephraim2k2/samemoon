@@ -133,6 +133,9 @@ export default function ChatTab({ onBack, onOpenFriends, onStartCall, callActive
   const [reactingId, setReactingId] = useState(null);
   const [viewportHeight, setViewportHeight] = useState(null);
   const [lightboxImg, setLightboxImg] = useState('');
+  const [replyTarget, setReplyTarget] = useState(null);
+  const inputRef = useRef(null);
+  const msgRefs = useRef(new Map());
 
   useEffect(() => {
     const onNativeBack = (e) => {
@@ -194,6 +197,7 @@ export default function ChatTab({ onBack, onOpenFriends, onStartCall, callActive
     setMessages([]);
     setLoadingMsgs(true);
     setReactingId(null);
+    setReplyTarget(null);
     setPartnerSeenAt(0);
     setPartnerLastSeenAt(0);
     setLivePartnerName(chatTarget.partnerName || '');
@@ -318,11 +322,13 @@ export default function ChatTab({ onBack, onOpenFriends, onStartCall, callActive
     const trimmed = text.trim();
     if ((!trimmed && !imageData) || sending || pickingImage) return;
     const pendingImg = imageData;
+    const pendingReply = replyTarget;
     setSending(true);
     setText('');
     setImageData('');
+    setReplyTarget(null);
     try {
-      await sendChatMessage(activeCode, activeMyName, trimmed, pendingImg);
+      await sendChatMessage(activeCode, activeMyName, trimmed, pendingImg, pendingReply);
       const targetUid = livePartnerUid || (activeCode === session.code ? session.them?.uid : '');
       if (targetUid) {
         notifyPushRelay({
@@ -336,6 +342,7 @@ export default function ChatTab({ onBack, onOpenFriends, onStartCall, callActive
       console.error(err);
       setText(trimmed);
       setImageData(pendingImg);
+      setReplyTarget(pendingReply);
       showToast("Couldn't send message. Try again.");
     } finally {
       setSending(false);
@@ -591,7 +598,7 @@ export default function ChatTab({ onBack, onOpenFriends, onStartCall, callActive
                 type="button"
                 className="chat-call-btn"
                 disabled={callActive}
-                onClick={() => onStartCall('video', activeCode, theirName)}
+                onClick={() => onStartCall('video', activeCode, theirName, livePartnerUid)}
                 aria-label="Video call"
                 title="Video call"
               >
@@ -604,7 +611,7 @@ export default function ChatTab({ onBack, onOpenFriends, onStartCall, callActive
                 type="button"
                 className="chat-call-btn"
                 disabled={callActive}
-                onClick={() => onStartCall('audio', activeCode, theirName)}
+                onClick={() => onStartCall('audio', activeCode, theirName, livePartnerUid)}
                 aria-label="Voice call"
                 title="Voice call"
               >
@@ -660,11 +667,35 @@ export default function ChatTab({ onBack, onOpenFriends, onStartCall, callActive
               return (
                 <div
                   key={m.id}
+                  ref={(el) => {
+                    if (el) msgRefs.current.set(m.id, el);
+                    else msgRefs.current.delete(m.id);
+                  }}
                   className={'chat-msg-wrap ' + (isMe ? 'me' : 'them')}
                   onClick={(e) => e.stopPropagation()}
                 >
                   {reactingId === m.id && (
                     <div className="reaction-picker" role="toolbar" aria-label="Message actions">
+                      <button
+                        type="button"
+                        className="reaction-reply-btn"
+                        onClick={() => {
+                          setReactingId(null);
+                          setReplyTarget({
+                            id: m.id,
+                            name: isMe ? activeMyName : theirName,
+                            text: m.text || (m.image ? '📷 Photo' : ''),
+                          });
+                          setTimeout(() => inputRef.current?.focus(), 40);
+                        }}
+                        aria-label="Reply to message"
+                        title="Reply"
+                      >
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <polyline points="9 17 4 12 9 7" />
+                          <path d="M20 18v-2a4 4 0 0 0-4-4H4" />
+                        </svg>
+                      </button>
                       {REACTIONS.map((emoji) => (
                         <button
                           key={emoji}
@@ -710,6 +741,20 @@ export default function ChatTab({ onBack, onOpenFriends, onStartCall, callActive
                       className={'chat-bubble ' + (isMe ? 'me' : 'them')}
                       onClick={() => setReactingId((id) => (id === m.id ? null : m.id))}
                     >
+                      {m.replyTo && (
+                        <button
+                          type="button"
+                          className="chat-reply-quote"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const targetEl = msgRefs.current.get(m.replyTo.id);
+                            targetEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                          }}
+                        >
+                          <strong>{m.replyTo.name}</strong>
+                          <span>{m.replyTo.text}</span>
+                        </button>
+                      )}
                       {m.image && (
                         <img
                           src={m.image}
@@ -761,6 +806,23 @@ export default function ChatTab({ onBack, onOpenFriends, onStartCall, callActive
           <div ref={bottomRef} />
         </div>
 
+        {replyTarget && (
+          <div className="chat-reply-bar">
+            <div className="chat-reply-bar-copy">
+              <strong>{`Replying to ${replyTarget.name}`}</strong>
+              <span>{replyTarget.text}</span>
+            </div>
+            <button
+              type="button"
+              className="chat-search-clear"
+              onClick={() => setReplyTarget(null)}
+              aria-label="Cancel reply"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
         {imageData && (
           <div className="chat-preview">
             <img src={imageData} alt="Selected preview" />
@@ -798,6 +860,7 @@ export default function ChatTab({ onBack, onOpenFriends, onStartCall, callActive
               </svg>
             </button>
             <input
+              ref={inputRef}
               value={text}
               onChange={(e) => setText(e.target.value)}
               onFocus={() => {

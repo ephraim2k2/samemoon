@@ -89,6 +89,7 @@ export default async function handler(req, res) {
       android: {
         priority: 'high',
         notification: {
+          channelId: 'samemoon_alerts',
           sound: 'default',
         },
       },

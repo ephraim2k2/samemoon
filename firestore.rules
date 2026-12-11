@@ -52,6 +52,7 @@ service cloud.firestore {
     //   - text: string (optional, 0..600 chars) - message body (required if image is absent)
     //   - image: string (optional, <= 600000 chars) - base64 data URL image (data:image/...)
     //   - call: map (optional, <= 4 keys) - { type: 'audio' | 'video', status: 'ended' | 'declined' | 'missed', duration: number >= 0 }
+    //   - replyTo: map (optional, <= 4 keys) - quoted message metadata
     //   - at: number (required, >= 0) - message timestamp
     //   - reactions: map (optional, <= 10 keys) - map of sender UID -> emoji string
     //
@@ -387,7 +388,7 @@ service cloud.firestore {
     }
 
     function isValidMessage(data) {
-      return hasOnlyAllowedFields(['uid', 'name', 'text', 'image', 'call', 'at', 'reactions']) &&
+      return hasOnlyAllowedFields(['uid', 'name', 'text', 'image', 'call', 'replyTo', 'at', 'reactions']) &&
              hasRequiredFields(['uid', 'name', 'at']) &&
              data.uid is string &&
              data.uid == request.auth.uid &&
@@ -411,6 +412,7 @@ service cloud.firestore {
               ('call' in data)) &&
              data.at is number &&
              data.at >= 0 &&
+             isValidOptionalMap('replyTo', 4) &&
              isValidOptionalMap('reactions', 10);
     }
 
