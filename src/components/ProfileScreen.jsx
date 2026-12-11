@@ -39,6 +39,40 @@ export function ProfileScreen({ onBack, onShare, onLeave, leaveArmed }) {
   const [photoBusy, setPhotoBusy] = useState(false);
   const [cropFile, setCropFile] = useState(null);
   const photoInputRef = useRef(null);
+  const [themePref, setThemePref] = useState(() => {
+    try {
+      const saved = localStorage.getItem('color-scheme');
+      return saved === 'light' || saved === 'dark' ? saved : 'system';
+    } catch {
+      return 'system';
+    }
+  });
+
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key !== 'color-scheme') return;
+      const val = e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : 'system';
+      setThemePref(val);
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      if (meta) meta.content = val === 'system' ? 'light dark' : val;
+      if (val === 'system') delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = val;
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  const handleThemeChange = (next) => {
+    setThemePref(next);
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) meta.content = next === 'system' ? 'light dark' : next;
+    if (next === 'system') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = next;
+    try {
+      if (next === 'system') localStorage.removeItem('color-scheme');
+      else localStorage.setItem('color-scheme', next);
+    } catch {}
+  };
 
   const hasEmail = Boolean(authUser && !authUser.isAnonymous && authUser.email);
 
@@ -306,6 +340,33 @@ export function ProfileScreen({ onBack, onShare, onLeave, leaveArmed }) {
               </span>
             </div>
           )}
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="theme-card-row">
+          <div>
+            <p className="me-t">Appearance</p>
+            <h2>Theme</h2>
+          </div>
+          <div className="theme-segmented" role="radiogroup" aria-label="Color theme">
+            {[
+              { id: 'system', label: 'Auto' },
+              { id: 'light', label: 'Light' },
+              { id: 'dark', label: 'Dark' },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                role="radio"
+                aria-checked={themePref === opt.id}
+                className={'theme-seg-btn' + (themePref === opt.id ? ' active' : '')}
+                onClick={() => handleThemeChange(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

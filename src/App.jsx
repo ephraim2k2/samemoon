@@ -1070,7 +1070,7 @@ export default function App() {
             </>
           )}
 
-          {!session.them && session.role === 'a' && (
+          {!session.them && session.role === 'a' && view === 'games' && !selectedGame && (
             <div id="invite" className="card">
               <h2>Invite your person</h2>
               <p>Send this link to your partner. They can also open the page and type the code.</p>

@@ -1,7 +1,7 @@
 /* Sleek Light & Violet theme inspired by Same Moon. */
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   --bg: #f7f6fc;
   --bg-mid: #ffffff;
   --surface: #ffffff;
@@ -13,11 +13,109 @@
   --muted: #524c6b;
   --moon: #6d28d9;
   --accent: #7c3aed;
+  --qa-pink: #ffe8f2;
+  --qa-purple: #eee9fe;
+  --qa-blue: #e3f1ff;
+  --qa-peach: #ffeed9;
+  --pill-bg: #f2effc;
+  --pill-fg: #6d28d9;
+  --ttt-win: #ede9fe;
+  --mem-mismatch: #ffe4e6;
+  --rose-hover: #ffeef6;
+  --danger-hover: #fff1f2;
+  --hub-ttt-bg: linear-gradient(155deg, #eae3fe 0%, #f6f3ff 100%);
+  --hub-ttt-bd: #d7cbfe;
+  --hub-lies-bg: linear-gradient(155deg, #dceeff 0%, #eff6ff 100%);
+  --hub-lies-bd: #c2defe;
+  --hub-dare-bg: linear-gradient(155deg, #ffe6cd 0%, #fff3e6 100%);
+  --hub-dare-bd: #ffd3a8;
+  --hub-us-bg: linear-gradient(155deg, #ffe0ee 0%, #fff1f7 100%);
+  --hub-us-bd: #ffc6df;
+  --hub-memory-bg: linear-gradient(155deg, #dcfce7 0%, #f0fdf4 100%);
+  --hub-memory-bd: #bbf7d0;
   --me: #0d9488;
   --them: #e11d74;
   --in-oklab: ;
   --display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  accent-color: var(--moon);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d0b17;
+    --bg-mid: #171326;
+    --surface: #171326;
+    --card: #171326;
+    --surface-hover: #221c38;
+    --border: #2b2442;
+    --border-strong: #3e3461;
+    --text: #f4f2fc;
+    --muted: #a89fc7;
+    --moon: #a78bfa;
+    --accent: #8b5cf6;
+    --qa-pink: #2a1626;
+    --qa-purple: #211838;
+    --qa-blue: #142238;
+    --qa-peach: #2b1f14;
+    --pill-bg: #272042;
+    --pill-fg: #c4b5fd;
+    --ttt-win: #2f2354;
+    --mem-mismatch: #3a1822;
+    --rose-hover: #331824;
+    --danger-hover: #36171f;
+    --hub-ttt-bg: linear-gradient(155deg, #251b47 0%, #1a1430 100%);
+    --hub-ttt-bd: #3b2d6b;
+    --hub-lies-bg: linear-gradient(155deg, #162642 0%, #111b2e 100%);
+    --hub-lies-bd: #28426e;
+    --hub-dare-bg: linear-gradient(155deg, #382012 0%, #26160e 100%);
+    --hub-dare-bd: #5e3820;
+    --hub-us-bg: linear-gradient(155deg, #381628 0%, #26111c 100%);
+    --hub-us-bd: #5e2543;
+    --hub-memory-bg: linear-gradient(155deg, #123024 0%, #0e2119 100%);
+    --hub-memory-bd: #22543f;
+  }
+}
+
+:root[data-theme="dark"],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+  --bg: #0d0b17;
+  --bg-mid: #171326;
+  --surface: #171326;
+  --card: #171326;
+  --surface-hover: #221c38;
+  --border: #2b2442;
+  --border-strong: #3e3461;
+  --text: #f4f2fc;
+  --muted: #a89fc7;
+  --moon: #a78bfa;
+  --accent: #8b5cf6;
+  --qa-pink: #2a1626;
+  --qa-purple: #211838;
+  --qa-blue: #142238;
+  --qa-peach: #2b1f14;
+  --pill-bg: #272042;
+  --pill-fg: #c4b5fd;
+  --ttt-win: #2f2354;
+  --mem-mismatch: #3a1822;
+  --rose-hover: #331824;
+  --danger-hover: #36171f;
+  --hub-ttt-bg: linear-gradient(155deg, #251b47 0%, #1a1430 100%);
+  --hub-ttt-bd: #3b2d6b;
+  --hub-lies-bg: linear-gradient(155deg, #162642 0%, #111b2e 100%);
+  --hub-lies-bd: #28426e;
+  --hub-dare-bg: linear-gradient(155deg, #382012 0%, #26160e 100%);
+  --hub-dare-bd: #5e3820;
+  --hub-us-bg: linear-gradient(155deg, #381628 0%, #26111c 100%);
+  --hub-us-bd: #5e2543;
+  --hub-memory-bg: linear-gradient(155deg, #123024 0%, #0e2119 100%);
+  --hub-memory-bd: #22543f;
+}
+
+:root[data-theme="light"],
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
 }
 
 @supports (background: linear-gradient(in oklab, white, black)) {
@@ -36,6 +134,12 @@ img {
 
 [hidden] {
   display: none !important;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--text);
 }
 
 body {
@@ -3604,7 +3708,7 @@ body {
 }
 
 .app-bottom-nav button.active svg {
-  color: #6d28d9;
+  color: var(--moon);
 }
 
 /* Colorful Games Grid Cards */
@@ -3614,8 +3718,8 @@ body {
 }
 
 .hub-card--ttt {
-  background: linear-gradient(155deg, #eae3fe 0%, #f6f3ff 100%);
-  border-color: #d7cbfe;
+  background: var(--hub-ttt-bg);
+  border-color: var(--hub-ttt-bd);
 }
 .hub-card--ttt .hub-icon {
   background: linear-gradient(135deg, #6366f1, #7c3aed);
@@ -3624,8 +3728,8 @@ body {
 }
 
 .hub-card--lies {
-  background: linear-gradient(155deg, #dceeff 0%, #eff6ff 100%);
-  border-color: #c2defe;
+  background: var(--hub-lies-bg);
+  border-color: var(--hub-lies-bd);
 }
 .hub-card--lies .hub-icon {
   background: linear-gradient(135deg, #3b82f6, #4f46e5);
@@ -3634,8 +3738,8 @@ body {
 }
 
 .hub-card--dare {
-  background: linear-gradient(155deg, #ffe6cd 0%, #fff3e6 100%);
-  border-color: #ffd3a8;
+  background: var(--hub-dare-bg);
+  border-color: var(--hub-dare-bd);
 }
 .hub-card--dare .hub-icon {
   background: linear-gradient(135deg, #f97316, #ea580c);
@@ -3644,8 +3748,8 @@ body {
 }
 
 .hub-card--us {
-  background: linear-gradient(155deg, #ffe0ee 0%, #fff1f7 100%);
-  border-color: #ffc6df;
+  background: var(--hub-us-bg);
+  border-color: var(--hub-us-bd);
 }
 .hub-card--us .hub-icon {
   background: linear-gradient(135deg, #f43f5e, #e11d74);
@@ -3926,8 +4030,8 @@ body {
 
 /* ===== Memory Match Game ===== */
 .hub-card--memory {
-  background: linear-gradient(155deg, #dcfce7 0%, #f0fdf4 100%);
-  border-color: #bbf7d0;
+  background: var(--hub-memory-bg);
+  border-color: var(--hub-memory-bd);
 }
 .hub-card--memory .hub-icon {
   background: linear-gradient(135deg, #10b981, #059669);
@@ -4981,18 +5085,19 @@ main:has(.chat-split) .purple-top-banner {
 }
 
 .hub-challenge-btn {
-  border: 0;
+  border: 1px solid var(--border);
   border-radius: 999px;
   padding: 5px 10px;
   font-size: 0.72rem;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.22);
-  color: inherit;
+  background: var(--surface);
+  color: var(--text);
   cursor: pointer;
 }
 
 .hub-challenge-btn:hover {
-  background: rgba(255, 255, 255, 0.34);
+  background: var(--surface-hover);
+  border-color: var(--moon);
 }
 
 .game-invite-modal {
@@ -5029,4 +5134,285 @@ main:has(.chat-split) .purple-top-banner {
   width: 100%;
   text-align: left;
   cursor: pointer;
+}
+
+/* ===== Dark Mode & Theme Toggle ===== */
+.theme-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.theme-card-row h2 {
+  margin: 2px 0 0;
+}
+
+.theme-segmented {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  gap: 2px;
+}
+
+.theme-seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  min-height: 32px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.theme-seg-btn.active {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.app-bottom-nav,
+.banner-status-pill,
+.msg-banner,
+.chat-conv-item,
+.chat-search-box,
+.chat-input-pill,
+.chat-bubble.them,
+.friend-row,
+.friends-code-card {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.app-bottom-nav {
+  background: var(--surface);
+  border-top-color: var(--border);
+}
+
+.chat-conv-item:hover:not(:disabled),
+.chat-conv-item.active {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.chat-list-topbar h2,
+.chat-conv-name,
+.chat-header h2,
+.chat-search-box input,
+.chat-input-pill input {
+  color: var(--text);
+}
+
+.chat-icon-nav,
+.chat-call-btn {
+  color: var(--text);
+}
+
+.chat-icon-nav:hover,
+.chat-call-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.chat-bubble.them {
+  color: var(--text);
+}
+
+.chat-bubble.them .chat-time {
+  color: var(--muted);
+}
+
+.chat-search-clear {
+  background: var(--surface-hover);
+  color: var(--muted);
+}
+
+.chat-call-log {
+  background: var(--surface-hover);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.qa-card {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.qa-card.pink {
+  background: var(--qa-pink);
+}
+
+.qa-card.purple,
+.qa-card.violet {
+  background: var(--qa-purple);
+}
+
+.qa-card.blue {
+  background: var(--qa-blue);
+}
+
+.qa-card.peach,
+.qa-card.amber {
+  background: var(--qa-peach);
+}
+
+.banner-pill-btn {
+  background: var(--pill-bg);
+  color: var(--pill-fg);
+}
+
+input,
+textarea,
+select {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* ===== Complete Dark Mode Surface & Text Polish ===== */
+.purple-top-banner .banner-status-pill {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.purple-top-banner .banner-status-left {
+  color: var(--text);
+}
+
+.status-pill-icon,
+.qa-bolt {
+  background: var(--surface-hover);
+  color: var(--moon);
+}
+
+.qa-heading,
+.qa-label {
+  color: var(--text);
+}
+
+.qa-card.pink {
+  background: var(--qa-pink);
+}
+
+.qa-card.purple {
+  background: var(--qa-purple);
+}
+
+.qa-card.blue {
+  background: var(--qa-blue);
+}
+
+.qa-card.peach {
+  background: var(--qa-peach);
+}
+
+.app-bottom-nav {
+  background: var(--surface);
+  border-top-color: var(--border);
+}
+
+.app-bottom-nav button {
+  color: var(--muted);
+}
+
+.app-bottom-nav button:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.app-bottom-nav button.active {
+  background: var(--surface-hover);
+  color: var(--moon);
+}
+
+.banner-pill-btn:hover:not(:disabled) {
+  background: var(--border-strong);
+}
+
+.section-more-btn:hover:not(:disabled) {
+  color: var(--moon);
+}
+
+.profile-row {
+  background: var(--surface-hover);
+}
+
+.friends-page .friend-row {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.friends-page .friend-row:hover {
+  background: var(--surface-hover);
+}
+
+.friends-page .friend-row.current {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.friend-remove:hover:not(:disabled) {
+  background: var(--rose-hover);
+}
+
+.reaction-picker,
+.reaction-badge {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.reaction-opt.active,
+.reaction-badge.mine {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.reaction-delete-btn:hover {
+  background: var(--danger-hover);
+}
+
+.chat-input-pill .chat-attach:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.ttt-cell {
+  background: var(--surface-hover);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.ttt-cell.playable {
+  background: var(--surface);
+}
+
+.ttt-cell.playable:hover {
+  background: var(--surface-hover);
+}
+
+.ttt-cell.win {
+  background: var(--ttt-win);
+}
+
+.mem-card.up {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.mem-card.mismatch {
+  background: var(--mem-mismatch);
+}
+
+.hub-icon {
+  background: var(--surface-hover);
+}
+
+.hub-card:hover:not(:disabled) {
+  background: var(--surface-hover);
 }
