@@ -662,7 +662,8 @@ export async function saveFcmToken(token) {
   );
 }
 
-const PUSH_RELAY_URL = import.meta.env.VITE_PUSH_RELAY_URL || '';
+const PUSH_RELAY_URL =
+  import.meta.env.VITE_PUSH_RELAY_URL || 'https://samemoon-push-relay.vercel.app/api/push';
 
 export async function notifyPushRelay({ targetUid, title, body, data = {} }) {
   if (!PUSH_RELAY_URL || !targetUid) return;

@@ -1,12 +1,21 @@
 import admin from 'firebase-admin';
 
-if (!admin.apps.length) {
+function ensureAdmin() {
+  if (admin.apps.length) return true;
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT || '';
-  if (raw) {
+  if (!raw) return false;
+  try {
     const serviceAccount = JSON.parse(raw);
+    if (typeof serviceAccount.private_key === 'string') {
+      serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
+    }
     admin.initializeApp({
       credential: admin.credential.cert(serviceAccount),
     });
+    return true;
+  } catch (err) {
+    console.error('Firebase Admin init error:', err);
+    return false;
   }
 }
 
@@ -21,7 +30,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
-  if (!admin.apps.length) {
+  if (!ensureAdmin()) {
     return res.status(500).json({ error: 'Push relay not configured' });
   }
 
