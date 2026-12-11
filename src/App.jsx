@@ -172,6 +172,7 @@ export default function App() {
   viewRef.current = view;
   const activeGameRef = useRef(activeGame);
   activeGameRef.current = activeGame;
+  const [challengeGame, setChallengeGame] = useState(null);
   const challengeGameRef = useRef(challengeGame);
   challengeGameRef.current = challengeGame;
 
@@ -210,7 +211,6 @@ export default function App() {
   const playRef = useRef(null);
   const [incomingInvites, setIncomingInvites] = useState([]);
   const [inviteAcceptBusy, setInviteAcceptBusy] = useState(false);
-  const [challengeGame, setChallengeGame] = useState(null);
   const pendingInviteCount = incomingInvites.length;
   const latestInvite = incomingInvites[0] || null;
 
