@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://same-moon-2044f.web.app/sitemap.xml

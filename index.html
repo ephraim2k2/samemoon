@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7c3aed">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Same Moon">
+<title>Same Moon — Games &amp; Notes for Long-Distance Couples</title>
+<meta name="description" content="Play Guess me, 2 Truths 1 Lie, and Truth or dare, send sealed Open When notes, share quick pings, and build daily streaks together — even from afar.">
+<meta name="robots" content="index, follow">
+<meta name="google-site-verification" content="Y_MsyY1k6tnm8eBH9n8fPdWhPg3Ga7m9PE-aY2ftN9M">
+<link rel="canonical" href="https://same-moon-2044f.web.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Same Moon">
+<meta property="og:title" content="Same Moon — Love Beyond Distance">
+<meta property="og:description" content="Games, sealed Open When notes, heart nudges, and daily streaks for two people who miss each other.">
+<meta property="og:url" content="https://same-moon-2044f.web.app/">
+<meta property="og:image" content="https://same-moon-2044f.web.app/home-bg.jpg">
+<meta property="og:image:alt" content="Glowing purple moon over calm water under a starry sky">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Same Moon — Love Beyond Distance">
+<meta name="twitter:description" content="Games, sealed Open When notes, heart nudges, and daily streaks for two people who miss each other.">
+<meta name="twitter:image" content="https://same-moon-2044f.web.app/home-bg.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Same Moon",
+  "url": "https://same-moon-2044f.web.app/",
+  "description": "Games, sealed Open When notes, heart nudges, and daily streaks for two people in a long-distance relationship.",
+  "applicationCategory": "GameApplication",
+  "operatingSystem": "Any",
+  "image": "https://same-moon-2044f.web.app/home-bg.jpg",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preload" as="image" href="/header-sky.webp">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+  #app-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: grid;
+    place-items: center;
+    background: #0c0720;
+    transition: opacity 0.38s ease, visibility 0.38s ease;
+  }
+  #app-splash.done {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  #app-splash svg {
+    width: 148px;
+    height: 148px;
+    overflow: visible;
+  }
+  .sp-heart {
+    transform-origin: 60px 58px;
+    animation: spPulse 1.5s ease-in-out infinite alternate;
+  }
+  .sp-orbit {
+    transform-origin: 60px 60px;
+    stroke-dasharray: 220;
+    stroke-dashoffset: 220;
+    animation: spDraw 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .sp-mini-heart {
+    transform-origin: 96px 26px;
+    animation: spFloat 1.6s ease-in-out infinite alternate;
+  }
+  .sp-star {
+    animation: spTwinkle 1.2s ease-in-out infinite alternate;
+  }
+  .sp-star-2 {
+    animation-delay: 0.45s;
+  }
+  @keyframes spPulse {
+    from { transform: scale(0.96); }
+    to { transform: scale(1.03); }
+  }
+  @keyframes spDraw {
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes spFloat {
+    from { transform: translateY(2px) scale(0.92); }
+    to { transform: translateY(-3px) scale(1.08); }
+  }
+  @keyframes spTwinkle {
+    from { opacity: 0.35; }
+    to { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sp-heart, .sp-orbit, .sp-mini-heart, .sp-star {
+      animation: none;
+      stroke-dashoffset: 0;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="app-splash" aria-hidden="true">
+  <svg viewBox="0 0 120 128" fill="none">
+    <defs>
+      <linearGradient id="spHeartGrad" x1="20" y1="20" x2="100" y2="95" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#f472b6"/>
+        <stop offset="50%" stop-color="#c084fc"/>
+        <stop offset="100%" stop-color="#7c3aed"/>
+      </linearGradient>
+      <radialGradient id="spMoonGrad" cx="45%" cy="40%" r="55%">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="65%" stop-color="#e9d5ff"/>
+        <stop offset="100%" stop-color="#a855f7"/>
+      </radialGradient>
+    </defs>
+
+    <!-- Twinkling stars -->
+    <path class="sp-star" d="M16 42l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#e9d5ff"/>
+    <path class="sp-star sp-star-2" d="M104 72l1.3 3.5 3.5 1.3-3.5 1.3-1.3 3.5-1.3-3.5-3.5-1.3 3.5-1.3z" fill="#e9d5ff"/>
+    <circle class="sp-star sp-star-2" cx="25" cy="24" r="1.4" fill="#c084fc"/>
+
+    <!-- Moon & couple silhouettes -->
+    <g class="sp-heart">
+      <circle cx="60" cy="54" r="21" fill="url(#spMoonGrad)"/>
+      <!-- Left & right partner silhouettes -->
+      <path d="M41 72c1-7 4-12 9-13 0-4 2.5-7 6-7 3.5 0 6 3 6 7 0 2-1 4-2 5 2 2 3 5 3 8H41z" fill="#0c0720"/>
+      <path d="M60 72c0-4 1.5-7 4-9-1-3.5 1-7 4.5-7.5 3.5-.5 6.5 2.5 6.5 6.5 3 1.5 5 5 5.5 10H60z" fill="#0c0720"/>
+      <!-- Outer purple heart frame -->
+      <path
+        d="M60 88C60 88 26 67.5 26 42.5C26 31.5 34.5 23 45 23C51.5 23 57 26.2 60 31C63 26.2 68.5 23 75 23C85.5 23 94 31.5 94 42.5C94 67.5 60 88 60 88Z"
+        stroke="url(#spHeartGrad)"
+        stroke-width="8.5"
+        stroke-linejoin="round"
+      />
+    </g>
+
+    <!-- Orbital ring -->
+    <ellipse
+      class="sp-orbit"
+      cx="60"
+      cy="58"
+      rx="46"
+      ry="15.5"
+      transform="rotate(-17 60 58)"
+      stroke="#ffffff"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+
+    <!-- Floating mini heart -->
+    <path
+      class="sp-mini-heart"
+      d="M96 31C96 31 89 26.2 89 21.4C89 19 90.8 17 93.1 17C94.5 17 95.5 17.7 96 18.8C96.5 17.7 97.5 17 98.9 17C101.2 17 103 19 103 21.4C103 26.2 96 31 96 31Z"
+      fill="#d946ef"
+    />
+
+    <!-- Brand wordmark -->
+    <text x="60" y="109" text-anchor="middle" font-family="Outfit, Nunito, system-ui, sans-serif" font-weight="800" font-size="17" fill="#ffffff">
+      Same <tspan fill="#c084fc">Moon</tspan>
+    </text>
+    <text x="60" y="121" text-anchor="middle" font-family="Nunito, system-ui, sans-serif" font-weight="600" font-size="5.6" letter-spacing="1.4" fill="#c4b5df">
+      — LOVE BEYOND DISTANCE —
+    </text>
+  </svg>
+</div>
+<div id="root"></div>
+<script type="module" src="/src/main.jsx"></script>
+</body>
+</html>

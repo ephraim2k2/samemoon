@@ -1,0 +1,646 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: rooms
+    // Document ID: {roomCode} (10-character uppercase alphanumeric A-Z0-9)
+    // Fields:
+    //   - code: string (required, immutable, must equal roomCode)
+    //   - memberUids: list<string> (required, 1..2 unique UIDs; creator only on create, append-only on update)
+    //   - createdAt: number (required, immutable, > 0)
+    //   - activeGame: string (optional) - '' or one of ['ttt', 'memory', 'lies', 'dare', 'chat', 'us']
+    //   - activeGameBy: string (optional, 1..20 chars) - display name of player who opened it
+    //   - activeGameAt: number (optional, >= 0) - timestamp when opened
+    //
+    // Subcollection: rooms/{roomCode}/players
+    // Document ID: {role} ('a' or 'b')
+    // Fields:
+    //   - uid: string (required, immutable, must equal request.auth.uid on create)
+    //   - v: number (optional, 1..100) - schema version
+    //   - name: string (required, 1..20 chars) - player display name
+    //   - photoUrl: string (optional, 0..180000 chars) - base64 data URL avatar
+    //   - tz: string (optional, 1..64 chars) - IANA timezone
+    //   - rev: number (required, >= 0) - revision timestamp
+    //   - guess: map (required, <= 200 keys) - Guess game answers
+    //   - wave: map (required, <= 200 keys) - Wavelength game answers
+    //   - lies: map (required, <= 50 keys) - Two Truths & a Lie sets/guesses
+    //   - dare: list (required, <= 200 items) - Dare game state
+    //   - nudge: number (required, >= 0) - nudge timestamp
+    //   - heartsTotal: number (optional, >= 0) - total hearts earned
+    //   - streakDays: number (optional, >= 0) - current streak count
+    //   - lastActiveDate: string (optional, 1..32 chars) - YYYY-MM-DD active date
+    //   - nextMeetDate: string (optional, 1..32 chars) - next meetup date
+    //   - nextMeetAt: number (optional, >= 0) - next meetup timestamp
+    //   - pingNote: map (optional, <= 5 keys) - latest ping note
+    //   - notes: list (optional, <= 50 items) - shared notes list
+    //   - favorites: list (optional, <= 100 items) - favorite items list
+    //   - lastSeenAt: number (optional, >= 0) - live presence heartbeat timestamp
+    //   - chatSeenAt: number (optional, >= 0) - timestamp when player last viewed chat
+    //   - ttt: map (optional) - { round: number >= 0, moves: list (<= 9 items), wins: number >= 0 }
+    //   - memory: map (optional) - { round: number >= 0, turns: list (<= 60 items) }
+    //
+    // Subcollection: rooms/{roomCode}/messages
+    // Document ID: {msgId}
+    // Fields:
+    //   - uid: string (required, must equal request.auth.uid) - sender UID
+    //   - name: string (required, 1..20 chars) - sender display name
+    //   - text: string (optional, 0..600 chars) - message body (required if image is absent)
+    //   - image: string (optional, <= 600000 chars) - base64 data URL image (data:image/...)
+    //   - call: map (optional, <= 4 keys) - { type: 'audio' | 'video', status: 'ended' | 'declined' | 'missed', duration: number >= 0 }
+    //   - at: number (required, >= 0) - message timestamp
+    //   - reactions: map (optional, <= 10 keys) - map of sender UID -> emoji string
+    //
+    // Subcollection: rooms/{roomCode}/calls
+    // Document ID: {callId}
+    // Fields:
+    //   - callerUid: string (required, immutable, 1..128 chars)
+    //   - callerName: string (required, immutable, 1..20 chars)
+    //   - type: string (required, immutable, 'audio' or 'video')
+    //   - status: string (required, 'ringing' | 'connected' | 'ended' | 'declined')
+    //   - offer: map (optional, <= 5 keys)
+    //   - answer: map (optional, <= 5 keys)
+    //   - createdAt: number (required, immutable, >= 0)
+    //   - endedAt: number (optional, >= 0)
+    //
+    // Subcollection: rooms/{roomCode}/calls/{callId}/offerCandidates
+    // Document ID: {candId}
+    // Fields: WebRTC ICE candidate map (<= 10 keys)
+    //
+    // Subcollection: rooms/{roomCode}/calls/{callId}/answerCandidates
+    // Document ID: {candId}
+    // Fields: WebRTC ICE candidate map (<= 10 keys)
+    //
+    // Collection: users
+    // Document ID: {userId} (Firebase Auth UID)
+    // Fields:
+    //   - roomCode: string (optional, ^[A-Z0-9]{10}$) - user's room code
+    //   - role: string (optional, 'a' or 'b') - user's player role
+    //   - username: string (optional, ^[a-z0-9_]{3,20}$) - user's unique handle
+    //   - photoUrl: string (optional, 0..180000 chars, data:image/...) - base64 data URL avatar
+    //   - updatedAt: number (required, >= 0) - last update timestamp
+    //
+    // Subcollection: users/{userId}/rooms/{roomCode}
+    // Document ID: {roomCode} (10-character uppercase alphanumeric A-Z0-9)
+    // Fields:
+    //   - roomCode: string (required, ^[A-Z0-9]{10}$, must equal roomCode)
+    //   - role: string (required, 'a' or 'b')
+    //   - myName: string (optional, 1..20 chars)
+    //   - partnerName: string (optional, 1..20 chars)
+    //   - partnerPhotoUrl: string (optional, 0..180000 chars)
+    //   - partnerUid: string (optional, 0..128 chars)
+    //   - updatedAt: number (required, >= 0)
+    //
+    // Subcollection: users/{userId}/invites/{roomCode}
+    // Document ID: {roomCode} (10-character uppercase alphanumeric A-Z0-9)
+    // Fields:
+    //   - roomCode: string (required, ^[A-Z0-9]{10}$, must equal roomCode)
+    //   - fromUid: string (required, immutable, must equal request.auth.uid on create)
+    //   - fromName: string (required, 1..20 chars)
+    //   - fromUsername: string (optional, ^[a-z0-9_]{3,20}$ or '')
+    //   - toUid: string (required, must equal userId)
+    //   - gameId: string (optional, 0..24 chars)
+    //   - gameTitle: string (optional, 0..40 chars)
+    //   - createdAt: number (required, >= 0)
+    //
+    // Collection: usernames
+    // Document ID: {username} (^[a-z0-9_]{3,20}$)
+    // Fields:
+    //   - uid: string (required, immutable, must equal request.auth.uid on create)
+    //   - username: string (required, ^[a-z0-9_]{3,20}$, must equal username)
+    //   - displayName: string (required, 1..20 chars)
+    //   - updatedAt: number (required, >= 0)
+    //
+    // Collection: matchmaking
+    // Document ID: {ticketId} (creator Firebase Auth UID)
+    // Fields:
+    //   - uid: string (required, immutable, must equal request.auth.uid on create)
+    //   - name: string (required, immutable, 1..20 chars)
+    //   - roomCode: string (required, immutable, ^[A-Z0-9]{10}$)
+    //   - status: string (required, 'waiting' or 'matched')
+    //   - createdAt: number (required, immutable, >= 0)
+    //   - matchedByUid: string (optional, 1..128 chars)
+    //   - matchedByName: string (optional, 1..20 chars)
+    //
+    // Collection: avatars
+    // Document ID: {userId} (Firebase Auth UID)
+    // Fields:
+    //   - uid: string (required, immutable, must equal userId and request.auth.uid)
+    //   - photoUrl: string (required, 0..180000 chars, '' or data:image/...) - base64 data URL avatar
+    //   - updatedAt: number (required, >= 0) - last update timestamp
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return ('uid' in request.resource.data) &&
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+             request.resource.data[field].size() >= minLen &&
+             request.resource.data[field].size() <= maxLen;
+    }
+
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+             (request.resource.data[field] is string &&
+              request.resource.data[field].size() >= minLen &&
+              request.resource.data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNumber(field, minVal) {
+      return !(field in request.resource.data) ||
+             (request.resource.data[field] is number &&
+              request.resource.data[field] >= minVal);
+    }
+
+    function isValidOptionalMap(field, maxSize) {
+      return !(field in request.resource.data) ||
+             (request.resource.data[field] is map &&
+              request.resource.data[field].size() <= maxSize);
+    }
+
+    function isValidOptionalList(field, maxSize) {
+      return !(field in request.resource.data) ||
+             (request.resource.data[field] is list &&
+              request.resource.data[field].size() <= maxSize);
+    }
+
+    function isValidRoomCode(roomCode) {
+      return roomCode is string && roomCode.matches('^[A-Z0-9]{10}$');
+    }
+
+    function isValidRole(role) {
+      return role in ['a', 'b'];
+    }
+
+    function isValidUsername(username) {
+      return username is string && username.matches('^[a-z0-9_]{3,20}$');
+    }
+
+    function roomPath(roomCode) {
+      return /databases/$(database)/documents/rooms/$(roomCode);
+    }
+
+    function roomExists(roomCode) {
+      return exists(roomPath(roomCode));
+    }
+
+    function getRoom(roomCode) {
+      return get(roomPath(roomCode));
+    }
+
+    function isRoomMember(roomCode) {
+      return roomExists(roomCode) &&
+             request.auth.uid in getRoom(roomCode).data.memberUids;
+    }
+
+    function canReadRoomPlayers(roomCode) {
+      return roomExists(roomCode) &&
+             (request.auth.uid in getRoom(roomCode).data.memberUids ||
+              getRoom(roomCode).data.memberUids.size() < 2);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidRoom(data, roomCode) {
+      return hasOnlyAllowedFields([
+               'code', 'memberUids', 'createdAt',
+               'activeGame', 'activeGameBy', 'activeGameAt'
+             ]) &&
+             hasRequiredFields(['code', 'memberUids', 'createdAt']) &&
+             data.code is string &&
+             data.code == roomCode &&
+             data.createdAt is number &&
+             data.createdAt > 0 &&
+             data.memberUids is list &&
+             data.memberUids.size() >= 1 &&
+             data.memberUids.size() <= 2 &&
+             data.memberUids[0] is string &&
+             data.memberUids[0].size() > 0 &&
+             data.memberUids[0].size() <= 128 &&
+             (data.memberUids.size() == 1 ||
+              (data.memberUids[1] is string &&
+               data.memberUids[1].size() > 0 &&
+               data.memberUids[1].size() <= 128 &&
+               data.memberUids[0] != data.memberUids[1])) &&
+             (!('activeGame' in data) ||
+              (data.activeGame is string &&
+               data.activeGame in ['', 'ttt', 'memory', 'lies', 'dare', 'chat', 'us'])) &&
+             isValidOptionalString('activeGameBy', 1, 20) &&
+             isValidOptionalNumber('activeGameAt', 0);
+    }
+
+    function isValidPlayer(data) {
+      return hasOnlyAllowedFields([
+               'uid', 'v', 'name', 'photoUrl', 'tz', 'rev',
+               'guess', 'wave', 'lies', 'dare', 'nudge',
+               'heartsTotal', 'streakDays', 'lastActiveDate',
+               'nextMeetDate', 'nextMeetAt', 'pingNote', 'notes', 'favorites',
+               'lastSeenAt', 'chatSeenAt', 'ttt', 'memory'
+             ]) &&
+             hasRequiredFields([
+               'uid', 'name', 'rev', 'guess', 'wave', 'lies', 'dare', 'nudge'
+             ]) &&
+             validStringLength('uid', 1, 128) &&
+             validStringLength('name', 1, 20) &&
+             isValidOptionalString('photoUrl', 0, 180000) &&
+             isValidOptionalString('tz', 1, 64) &&
+             isValidOptionalNumber('v', 1) &&
+             (!('v' in data) || data.v <= 100) &&
+             data.rev is number &&
+             data.rev >= 0 &&
+             data.guess is map &&
+             data.guess.size() <= 200 &&
+             data.wave is map &&
+             data.wave.size() <= 200 &&
+             data.lies is map &&
+             data.lies.size() <= 50 &&
+             data.dare is list &&
+             data.dare.size() <= 200 &&
+             data.nudge is number &&
+             data.nudge >= 0 &&
+             isValidOptionalNumber('heartsTotal', 0) &&
+             isValidOptionalNumber('streakDays', 0) &&
+             isValidOptionalString('lastActiveDate', 1, 32) &&
+             isValidOptionalString('nextMeetDate', 1, 32) &&
+             isValidOptionalNumber('nextMeetAt', 0) &&
+             isValidOptionalMap('pingNote', 5) &&
+             isValidOptionalList('notes', 50) &&
+             isValidOptionalList('favorites', 100) &&
+             isValidOptionalNumber('lastSeenAt', 0) &&
+             isValidOptionalNumber('chatSeenAt', 0) &&
+             (!('ttt' in data) ||
+              (data.ttt is map &&
+               data.ttt.keys().hasOnly(['round', 'moves', 'wins']) &&
+               data.ttt.keys().hasAll(['round', 'moves', 'wins']) &&
+               data.ttt.round is number &&
+               data.ttt.round >= 0 &&
+               data.ttt.moves is list &&
+               data.ttt.moves.size() <= 9 &&
+               data.ttt.wins is number &&
+               data.ttt.wins >= 0)) &&
+             (!('memory' in data) ||
+              (data.memory is map &&
+               data.memory.keys().hasOnly(['round', 'turns']) &&
+               data.memory.keys().hasAll(['round', 'turns']) &&
+               data.memory.round is number &&
+               data.memory.round >= 0 &&
+               data.memory.turns is list &&
+               data.memory.turns.size() <= 60));
+    }
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['roomCode', 'role', 'username', 'photoUrl', 'updatedAt']) &&
+             hasRequiredFields(['updatedAt']) &&
+             (!('roomCode' in data) || isValidRoomCode(data.roomCode)) &&
+             (!('role' in data) || isValidRole(data.role)) &&
+             (!('username' in data) || isValidUsername(data.username)) &&
+             isValidOptionalString('photoUrl', 0, 180000) &&
+             (!('photoUrl' in data) || data.photoUrl == '' || data.photoUrl.matches('^data:image/.*')) &&
+             data.updatedAt is number &&
+             data.updatedAt >= 0;
+    }
+
+    function isValidUsernameDoc(data, username) {
+      return hasOnlyAllowedFields(['uid', 'username', 'displayName', 'updatedAt']) &&
+             hasRequiredFields(['uid', 'username', 'displayName', 'updatedAt']) &&
+             validStringLength('uid', 1, 128) &&
+             isValidUsername(data.username) &&
+             data.username == username &&
+             validStringLength('displayName', 1, 20) &&
+             data.updatedAt is number &&
+             data.updatedAt >= 0;
+    }
+
+    function isValidUserInvite(data, userId, roomCode) {
+      return hasOnlyAllowedFields(['roomCode', 'fromUid', 'fromName', 'fromUsername', 'toUid', 'gameId', 'gameTitle', 'createdAt']) &&
+             hasRequiredFields(['roomCode', 'fromUid', 'fromName', 'toUid', 'createdAt']) &&
+             isValidRoomCode(data.roomCode) &&
+             data.roomCode == roomCode &&
+             data.fromUid is string &&
+             data.fromUid == request.auth.uid &&
+             validStringLength('fromName', 1, 20) &&
+             (!('fromUsername' in data) || data.fromUsername == '' || isValidUsername(data.fromUsername)) &&
+             data.toUid is string &&
+             data.toUid == userId &&
+             isValidOptionalString('gameId', 0, 24) &&
+             isValidOptionalString('gameTitle', 0, 40) &&
+             data.createdAt is number &&
+             data.createdAt >= 0;
+    }
+
+    function isValidUserRoom(data, roomCode) {
+      return hasOnlyAllowedFields(['roomCode', 'role', 'myName', 'partnerName', 'partnerPhotoUrl', 'partnerUid', 'updatedAt']) &&
+             hasRequiredFields(['roomCode', 'role', 'updatedAt']) &&
+             isValidRoomCode(data.roomCode) &&
+             data.roomCode == roomCode &&
+             isValidRole(data.role) &&
+             isValidOptionalString('myName', 1, 20) &&
+             isValidOptionalString('partnerName', 1, 20) &&
+             isValidOptionalString('partnerPhotoUrl', 0, 180000) &&
+             isValidOptionalString('partnerUid', 0, 128) &&
+             data.updatedAt is number &&
+             data.updatedAt >= 0;
+    }
+
+    function isValidMessage(data) {
+      return hasOnlyAllowedFields(['uid', 'name', 'text', 'image', 'call', 'at', 'reactions']) &&
+             hasRequiredFields(['uid', 'name', 'at']) &&
+             data.uid is string &&
+             data.uid == request.auth.uid &&
+             validStringLength('name', 1, 20) &&
+             isValidOptionalString('text', 0, 600) &&
+             (!('image' in data) ||
+              (data.image is string &&
+               data.image.size() >= 1 &&
+               data.image.size() <= 600000 &&
+               data.image.matches('^data:image/(jpeg|jpg|png|webp|gif);base64,.*'))) &&
+             (!('call' in data) ||
+              (data.call is map &&
+               data.call.keys().hasOnly(['type', 'status', 'duration']) &&
+               data.call.keys().hasAll(['type', 'status', 'duration']) &&
+               data.call.type in ['audio', 'video'] &&
+               data.call.status in ['ended', 'declined', 'missed'] &&
+               data.call.duration is number &&
+               data.call.duration >= 0)) &&
+             (('text' in data && data.text is string && data.text.size() >= 1) ||
+              ('image' in data && data.image is string && data.image.size() >= 1) ||
+              ('call' in data)) &&
+             data.at is number &&
+             data.at >= 0 &&
+             isValidOptionalMap('reactions', 10);
+    }
+
+    function isValidMatchTicket(data) {
+      return hasOnlyAllowedFields([
+               'uid', 'name', 'roomCode', 'status', 'createdAt',
+               'matchedByUid', 'matchedByName'
+             ]) &&
+             hasRequiredFields(['uid', 'name', 'roomCode', 'status', 'createdAt']) &&
+             validStringLength('uid', 1, 128) &&
+             validStringLength('name', 1, 20) &&
+             isValidRoomCode(data.roomCode) &&
+             data.status in ['waiting', 'matched'] &&
+             data.createdAt is number &&
+             data.createdAt >= 0 &&
+             isValidOptionalString('matchedByUid', 1, 128) &&
+             isValidOptionalString('matchedByName', 1, 20);
+    }
+
+    function isValidCall(data) {
+      return hasOnlyAllowedFields([
+               'callerUid', 'callerName', 'type', 'status',
+               'offer', 'answer', 'createdAt', 'endedAt'
+             ]) &&
+             hasRequiredFields(['callerUid', 'callerName', 'type', 'status', 'createdAt']) &&
+             validStringLength('callerUid', 1, 128) &&
+             validStringLength('callerName', 1, 20) &&
+             data.type in ['audio', 'video'] &&
+             data.status in ['ringing', 'connected', 'ended', 'declined'] &&
+             isValidOptionalMap('offer', 5) &&
+             isValidOptionalMap('answer', 5) &&
+             data.createdAt is number &&
+             data.createdAt >= 0 &&
+             isValidOptionalNumber('endedAt', 0);
+    }
+
+    function isValidAvatar(data, userId) {
+      return hasOnlyAllowedFields(['uid', 'photoUrl', 'updatedAt']) &&
+             hasRequiredFields(['uid', 'photoUrl', 'updatedAt']) &&
+             data.uid is string &&
+             data.uid == userId &&
+             data.uid == request.auth.uid &&
+             validStringLength('photoUrl', 0, 180000) &&
+             (data.photoUrl == '' || data.photoUrl.matches('^data:image/.*')) &&
+             data.updatedAt is number &&
+             data.updatedAt >= 0;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /rooms/{roomCode} {
+      // Never allow listing rooms to prevent room code enumeration
+      allow list: if false;
+
+      // Any authenticated user with the 10-char invite code can look up the room to join
+      allow get: if isAuthenticated() && isValidRoomCode(roomCode);
+
+      // Creator initializes a couple room (1 member)
+      allow create: if isAuthenticated() &&
+                       isValidRoomCode(roomCode) &&
+                       isValidRoom(request.resource.data, roomCode) &&
+                       request.resource.data.memberUids.size() == 1 &&
+                       request.resource.data.memberUids[0] == request.auth.uid;
+
+      // Second player can join (or existing member re-verify) without removing existing members,
+      // OR an existing room member can sync the activeGame state
+      allow update: if isAuthenticated() &&
+                       isValidRoomCode(roomCode) &&
+                       isValidRoom(request.resource.data, roomCode) &&
+                       (
+                         (
+                           areImmutableFieldsUnchanged(['code', 'createdAt']) &&
+                           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids']) &&
+                           request.auth.uid in request.resource.data.memberUids &&
+                           request.resource.data.memberUids.hasAll(resource.data.memberUids)
+                         ) ||
+                         (
+                           request.auth.uid in resource.data.memberUids &&
+                           areImmutableFieldsUnchanged(['code', 'createdAt', 'memberUids']) &&
+                           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeGame', 'activeGameBy', 'activeGameAt'])
+                         )
+                       );
+
+      allow delete: if false;
+
+      match /players/{role} {
+        // Members can read; non-members can read only while room has < 2 members (to inspect seat names)
+        allow get: if isAuthenticated() &&
+                      isValidRoomCode(roomCode) &&
+                      isValidRole(role) &&
+                      canReadRoomPlayers(roomCode);
+
+        // List is evaluated at the collection level without role filter; only valid roles ('a'/'b') can exist
+        allow list: if isAuthenticated() &&
+                       isValidRoomCode(roomCode) &&
+                       canReadRoomPlayers(roomCode);
+
+        // Room member can create their own seat
+        allow create: if isAuthenticated() &&
+                         isValidRoomCode(roomCode) &&
+                         isValidRole(role) &&
+                         isRoomMember(roomCode) &&
+                         request.resource.data.uid == request.auth.uid &&
+                         isValidPlayer(request.resource.data);
+
+        // Only the seat owner (who is a room member) can update their own document; uid is immutable
+        allow update: if isAuthenticated() &&
+                         isValidRoomCode(roomCode) &&
+                         isValidRole(role) &&
+                         isRoomMember(roomCode) &&
+                         isDocOwner() &&
+                         uidNotModified() &&
+                         isValidPlayer(request.resource.data);
+
+        allow delete: if false;
+      }
+
+      match /messages/{msgId} {
+        allow get, list: if isAuthenticated() &&
+                           isValidRoomCode(roomCode) &&
+                           isRoomMember(roomCode);
+        allow create: if isAuthenticated() &&
+                         isValidRoomCode(roomCode) &&
+                         isRoomMember(roomCode) &&
+                         isValidMessage(request.resource.data);
+        allow update: if isAuthenticated() &&
+                         isValidRoomCode(roomCode) &&
+                         isRoomMember(roomCode) &&
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']) &&
+                         request.resource.data.reactions is map &&
+                         request.resource.data.reactions.size() <= 10 &&
+                         request.resource.data.reactions.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([request.auth.uid]);
+        allow delete: if isAuthenticated() && isValidRoomCode(roomCode) && isRoomMember(roomCode) && isDocOwner();
+      }
+
+      match /calls/{callId} {
+        allow get, list: if isAuthenticated() && isValidRoomCode(roomCode) && isRoomMember(roomCode);
+        allow create: if isAuthenticated() && isValidRoomCode(roomCode) && isRoomMember(roomCode) && request.resource.data.callerUid == request.auth.uid && isValidCall(request.resource.data);
+        allow update: if isAuthenticated() && isValidRoomCode(roomCode) && isRoomMember(roomCode) && areImmutableFieldsUnchanged(['callerUid', 'callerName', 'type', 'createdAt']) && isValidCall(request.resource.data);
+        allow delete: if isAuthenticated() && isValidRoomCode(roomCode) && isRoomMember(roomCode);
+
+        match /offerCandidates/{candId} {
+          allow get, list: if isAuthenticated() && isValidRoomCode(roomCode) && isRoomMember(roomCode);
+          allow create: if isAuthenticated() && isValidRoomCode(roomCode) && isRoomMember(roomCode) && request.resource.data.size() <= 10;
+          allow update: if false;
+          allow delete: if isAuthenticated() && isValidRoomCode(roomCode) && isRoomMember(roomCode);
+        }
+
+        match /answerCandidates/{candId} {
+          allow get, list: if isAuthenticated() && isValidRoomCode(roomCode) && isRoomMember(roomCode);
+          allow create: if isAuthenticated() && isValidRoomCode(roomCode) && isRoomMember(roomCode) && request.resource.data.size() <= 10;
+          allow update: if false;
+          allow delete: if isAuthenticated() && isValidRoomCode(roomCode) && isRoomMember(roomCode);
+        }
+      }
+    }
+
+    match /users/{userId} {
+      // Only the authenticated owner can read or write their own room recovery record
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create, update: if isOwner(userId) && isValidUser(request.resource.data);
+      allow delete: if false;
+
+      match /rooms/{roomCode} {
+        allow get: if isOwner(userId) && isValidRoomCode(roomCode);
+        allow list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidRoomCode(roomCode) && isValidUserRoom(request.resource.data, roomCode);
+        allow delete: if isOwner(userId) && isValidRoomCode(roomCode);
+      }
+
+      match /invites/{roomCode} {
+        allow get, list: if isOwner(userId);
+        allow create: if isAuthenticated() &&
+                         request.auth.uid != userId &&
+                         isValidRoomCode(roomCode) &&
+                         isRoomMember(roomCode) &&
+                         isValidUserInvite(request.resource.data, userId, roomCode);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidRoomCode(roomCode);
+      }
+    }
+
+    match /usernames/{username} {
+      allow get: if isAuthenticated() && isValidUsername(username);
+      allow list: if false;
+      allow create: if isAuthenticated() &&
+                       isValidUsername(username) &&
+                       request.resource.data.uid == request.auth.uid &&
+                       isValidUsernameDoc(request.resource.data, username);
+      allow update: if isAuthenticated() &&
+                       isValidUsername(username) &&
+                       isDocOwner() &&
+                       uidNotModified() &&
+                       isValidUsernameDoc(request.resource.data, username);
+      allow delete: if isAuthenticated() &&
+                       isValidUsername(username) &&
+                       isDocOwner();
+    }
+
+    match /matchmaking/{ticketId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isOwner(ticketId) &&
+                       isValidMatchTicket(request.resource.data) &&
+                       request.resource.data.uid == request.auth.uid &&
+                       request.resource.data.status == 'waiting';
+      allow update: if isAuthenticated() &&
+                       isValidMatchTicket(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['uid', 'name', 'roomCode', 'createdAt']) &&
+                       (
+                         (isOwner(ticketId) && request.resource.data.status == 'waiting') ||
+                         (resource.data.status == 'waiting' &&
+                          request.resource.data.status == 'matched' &&
+                          request.resource.data.matchedByUid == request.auth.uid &&
+                          request.auth.uid != resource.data.uid)
+                       );
+      allow delete: if isOwner(ticketId);
+    }
+
+    match /avatars/{userId} {
+      // Authenticated users can fetch a friend's avatar by UID; listing is disabled to prevent enumeration
+      allow get: if isAuthenticated();
+      allow list: if false;
+      allow create, update: if isOwner(userId) && isValidAvatar(request.resource.data, userId);
+      allow delete: if isOwner(userId);
+    }
+
+    // Default deny for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

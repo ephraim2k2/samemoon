@@ -1,0 +1,8 @@
+{
+  "appId": "app.samemoon.connect",
+  "appName": "Same Moon",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
