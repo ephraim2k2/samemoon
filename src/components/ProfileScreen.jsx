@@ -17,6 +17,7 @@ import { useFeedback } from '../context/FeedbackContext';
 import { Avatar } from './Avatar';
 import { PhotoCropModal } from './PhotoCropModal';
 import { PasswordInput } from './PasswordInput';
+import { hapticLight, syncNativeStatusBar } from '../lib/nativeApp';
 
 export function ProfileScreen({ onBack, onShare, onLeave, leaveArmed }) {
   const { session, commit, enterSession, authUser, refreshAuthUser } = useSession();
@@ -63,11 +64,13 @@ export function ProfileScreen({ onBack, onShare, onLeave, leaveArmed }) {
   }, []);
 
   const handleThemeChange = (next) => {
+    hapticLight();
     setThemePref(next);
     const meta = document.querySelector('meta[name="color-scheme"]');
     if (meta) meta.content = next === 'system' ? 'light dark' : next;
     if (next === 'system') delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = next;
+    syncNativeStatusBar();
     try {
       if (next === 'system') localStorage.removeItem('color-scheme');
       else localStorage.setItem('color-scheme', next);
@@ -321,10 +324,6 @@ export function ProfileScreen({ onBack, onShare, onLeave, leaveArmed }) {
           <div className="profile-row">
             <span className="small dim">Account</span>
             <span className="small">{hasEmail ? authUser.email : 'Guest session'}</span>
-          </div>
-          <div className="profile-row">
-            <span className="small dim">Room code</span>
-            <span className="small">{pretty(session.code)}</span>
           </div>
         </div>
       </div>

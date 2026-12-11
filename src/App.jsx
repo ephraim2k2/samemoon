@@ -26,6 +26,12 @@ import {
   subscribeLatestMessage,
 } from './lib/firebaseSync';
 import { initNativePush } from './lib/nativePush';
+import {
+  hapticLight,
+  hapticSuccess,
+  registerNativeBackHandler,
+  syncNativeStatusBar,
+} from './lib/nativeApp';
 import { sendTurnNotification } from './lib/notify';
 import { auth } from './lib/firebase';
 import { GAMES } from './games/registry';
@@ -164,6 +170,41 @@ export default function App() {
   const seenMsgIdRef = useRef(undefined);
   const viewRef = useRef(view);
   viewRef.current = view;
+  const activeGameRef = useRef(activeGame);
+  activeGameRef.current = activeGame;
+  const challengeGameRef = useRef(challengeGame);
+  challengeGameRef.current = challengeGame;
+
+  useEffect(() => {
+    syncNativeStatusBar();
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    const onChange = () => syncNativeStatusBar();
+    mq?.addEventListener?.('change', onChange);
+    const unsubBack = registerNativeBackHandler(() => {
+      if (challengeGameRef.current) {
+        setChallengeGame(null);
+        return true;
+      }
+      const ev = new CustomEvent('samemoon:back', { cancelable: true });
+      if (!window.dispatchEvent(ev)) {
+        return true;
+      }
+      if (activeGameRef.current?.id) {
+        openSharedGame('');
+        setView('allgames');
+        return true;
+      }
+      if (viewRef.current !== 'games') {
+        setView('games');
+        return true;
+      }
+      return false;
+    });
+    return () => {
+      mq?.removeEventListener?.('change', onChange);
+      unsubBack();
+    };
+  }, [openSharedGame]);
   const linkBoxRef = useRef(null);
   const gameRef = useRef(null);
   const playRef = useRef(null);
@@ -641,6 +682,7 @@ export default function App() {
   };
 
   const handleNudge = () => {
+    hapticSuccess();
     commit((cur) => ({
       ...cur,
       me: {
@@ -997,9 +1039,11 @@ export default function App() {
                   </span>
                   <span>{statusText}</span>
                 </span>
-                <button type="button" className="banner-pill-btn" onClick={handleShare}>
-                  Invite
-                </button>
+                {!session.them && (
+                  <button type="button" className="banner-pill-btn" onClick={() => setView('friends')}>
+                    Connect
+                  </button>
+                )}
               </div>
             )}
           </header>
@@ -1053,7 +1097,10 @@ export default function App() {
                 <button
                   type="button"
                   className="qa-card blue"
-                  onClick={() => setView('chat')}
+                  onClick={() => {
+                hapticLight();
+                setView('chat');
+              }}
                 >
                   <span className="qa-icon"><ChatBubbleIcon size={32} /></span>
                   <span className="qa-label">Chat</span>
@@ -1061,7 +1108,10 @@ export default function App() {
                 <button
                   type="button"
                   className="qa-card peach"
-                  onClick={() => setView('friends')}
+                  onClick={() => {
+                hapticLight();
+                setView('friends');
+              }}
                 >
                   <span className="qa-icon"><PeopleIcon size={32} /></span>
                   <span className="qa-label">Friends</span>
@@ -1070,28 +1120,12 @@ export default function App() {
             </>
           )}
 
-          {!session.them && session.role === 'a' && view === 'games' && !selectedGame && (
-            <div id="invite" className="card">
-              <h2>Invite your person</h2>
-              <p>Send this link to your partner. They can also open the page and type the code.</p>
-              <div className="code">{pretty(session.code)}</div>
-              <button type="button" className="primary" onClick={handleShare}>
-                Share invite link
-              </button>
-              <input ref={linkBoxRef} value={inviteLink} readOnly aria-label="Invite link" />
-              <p className="small dim">
-                You can start playing now. Their answers appear when they join.
-              </p>
-            </div>
-          )}
-
           <div id="play" ref={playRef} className="stack" aria-live="polite">
             {view === 'friends' ? (
               <FriendsScreen onBack={() => setView('games')} />
             ) : view === 'profile' ? (
               <ProfileScreen
                 onBack={() => setView('games')}
-                onShare={handleShare}
                 onLeave={handleLeave}
                 leaveArmed={leaveArmed}
               />
@@ -1263,6 +1297,7 @@ export default function App() {
               className={view === 'games' && !selectedGame ? 'active' : ''}
               aria-current={view === 'games' && !selectedGame ? 'page' : undefined}
               onClick={() => {
+                hapticLight();
                 setView('games');
                 if (selectedGame) openSharedGame('');
               }}
@@ -1278,6 +1313,7 @@ export default function App() {
               className={view === 'allgames' || (view === 'games' && selectedGame) ? 'active' : ''}
               aria-current={view === 'allgames' ? 'page' : undefined}
               onClick={() => {
+                hapticLight();
                 setView('allgames');
                 if (selectedGame) openSharedGame('');
               }}
@@ -1293,7 +1329,10 @@ export default function App() {
               type="button"
               className={view === 'chat' ? 'active' : ''}
               aria-current={view === 'chat' ? 'page' : undefined}
-              onClick={() => setView('chat')}
+              onClick={() => {
+                hapticLight();
+                setView('chat');
+              }}
             >
               <span className="nav-icon-wrap">
                 {TAB_ICONS.chat}
@@ -1306,7 +1345,10 @@ export default function App() {
               type="button"
               className={view === 'friends' ? 'active' : ''}
               aria-current={view === 'friends' ? 'page' : undefined}
-              onClick={() => setView('friends')}
+              onClick={() => {
+                hapticLight();
+                setView('friends');
+              }}
             >
               <span className="nav-icon-wrap">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1324,7 +1366,10 @@ export default function App() {
               type="button"
               className={view === 'profile' ? 'active' : ''}
               aria-current={view === 'profile' ? 'page' : undefined}
-              onClick={() => setView('profile')}
+              onClick={() => {
+                hapticLight();
+                setView('profile');
+              }}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="12" cy="8" r="4" />

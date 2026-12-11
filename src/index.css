@@ -5477,3 +5477,30 @@ select {
   border-color: #6741ff;
   color: #ffffff;
 }
+
+/* ===== Native Mobile Touch & Overscroll Feel ===== */
+html,
+body {
+  overscroll-behavior-y: contain;
+  -webkit-touch-callout: none;
+}
+
+button,
+.app-bottom-nav,
+.hub-card,
+.qa-card,
+.friend-row,
+.chat-conv-item,
+.purple-top-banner,
+.skybar-card {
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+input,
+textarea,
+.chat-bubble p {
+  -webkit-user-select: text;
+  user-select: text;
+}

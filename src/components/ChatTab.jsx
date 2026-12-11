@@ -134,6 +134,22 @@ export default function ChatTab({ onBack, onOpenFriends, onStartCall, callActive
   const [viewportHeight, setViewportHeight] = useState(null);
   const [lightboxImg, setLightboxImg] = useState('');
 
+  useEffect(() => {
+    const onNativeBack = (e) => {
+      if (lightboxImg) {
+        setLightboxImg('');
+        e.preventDefault();
+        return;
+      }
+      if (mobilePane === 'thread' && window.innerWidth <= 759) {
+        setMobilePane('list');
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('samemoon:back', onNativeBack);
+    return () => window.removeEventListener('samemoon:back', onNativeBack);
+  }, [lightboxImg, mobilePane]);
+
   const bottomRef = useRef(null);
   const fileRef = useRef(null);
   const lastMarkedRef = useRef(session.me?.chatSeenAt || 0);
