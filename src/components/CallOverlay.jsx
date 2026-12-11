@@ -22,13 +22,42 @@ export function CallOverlay({
 
   const [muted, setMuted] = useState(false);
   const [camOff, setCamOff] = useState(false);
+  const [speaker, setSpeaker] = useState(false);
   const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
     setMuted(false);
     setCamOff(false);
     setElapsed(0);
-  }, [callSession?.callId]);
+    if (callSession) {
+      const defaultSpeaker = callSession.type === 'video';
+      setSpeaker(defaultSpeaker);
+      try {
+        window.SameMoonAudio?.setSpeaker?.(defaultSpeaker);
+      } catch {}
+    } else {
+      setSpeaker(false);
+      try {
+        window.SameMoonAudio?.resetAudio?.();
+      } catch {}
+    }
+  }, [callSession?.callId, Boolean(callSession), callSession?.type]);
+
+  useEffect(() => {
+    return () => {
+      try {
+        window.SameMoonAudio?.resetAudio?.();
+      } catch {}
+    };
+  }, []);
+
+  const handleToggleSpeaker = () => {
+    const next = !speaker;
+    setSpeaker(next);
+    try {
+      window.SameMoonAudio?.setSpeaker?.(next);
+    } catch {}
+  };
 
   useEffect(() => {
     if (!callSession && incomingCall) {
@@ -146,6 +175,15 @@ export function CallOverlay({
                 title={muted ? 'Unmute' : 'Mute'}
               >
                 {muted ? 'Unmute' : 'Mute'}
+              </button>
+              <button
+                type="button"
+                className={'call-ctrl' + (speaker ? ' on' : '')}
+                onClick={handleToggleSpeaker}
+                aria-pressed={speaker}
+                title={speaker ? 'Switch to earpiece' : 'Switch to loudspeaker'}
+              >
+                {speaker ? 'Speaker on' : 'Speaker'}
               </button>
               {callSession.type === 'video' && (
                 <button

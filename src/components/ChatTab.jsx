@@ -132,6 +132,7 @@ export default function ChatTab({ onBack, onOpenFriends, onStartCall, callActive
   const [sending, setSending] = useState(false);
   const [reactingId, setReactingId] = useState(null);
   const [viewportHeight, setViewportHeight] = useState(null);
+  const [lightboxImg, setLightboxImg] = useState('');
 
   const bottomRef = useRef(null);
   const fileRef = useRef(null);
@@ -343,6 +344,21 @@ export default function ChatTab({ onBack, onOpenFriends, onStartCall, callActive
     } catch (err) {
       console.error(err);
       showToast("Couldn't delete message.");
+    }
+  };
+
+  const handleDownloadImage = (src) => {
+    if (!src) return;
+    try {
+      const a = document.createElement('a');
+      a.href = src;
+      a.download = `samemoon-${Date.now()}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('Photo downloaded');
+    } catch {
+      showToast("Couldn't download photo.");
     }
   };
 
@@ -684,6 +700,10 @@ export default function ChatTab({ onBack, onOpenFriends, onStartCall, callActive
                           alt="Shared in chat"
                           className="chat-img"
                           loading="lazy"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setLightboxImg(m.image);
+                          }}
                         />
                       )}
                       {m.text && <p>{m.text}</p>}
@@ -787,6 +807,40 @@ export default function ChatTab({ onBack, onOpenFriends, onStartCall, callActive
           </button>
         </form>
       </div>
+
+      {lightboxImg && (
+        <div
+          className="chat-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Image preview"
+          onClick={() => setLightboxImg('')}
+        >
+          <div className="chat-lightbox-bar" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="chat-lightbox-btn"
+              onClick={() => handleDownloadImage(lightboxImg)}
+            >
+              Download
+            </button>
+            <button
+              type="button"
+              className="chat-lightbox-btn close"
+              onClick={() => setLightboxImg('')}
+              aria-label="Close image"
+            >
+              ×
+            </button>
+          </div>
+          <img
+            src={lightboxImg}
+            alt="Full size"
+            className="chat-lightbox-img"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </div>
   );
 }

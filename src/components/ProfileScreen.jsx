@@ -326,20 +326,6 @@ export function ProfileScreen({ onBack, onShare, onLeave, leaveArmed }) {
             <span className="small dim">Room code</span>
             <span className="small">{pretty(session.code)}</span>
           </div>
-          {session.them && (
-            <div className="profile-row">
-              <span className="small dim">Partner</span>
-              <span className="profile-partner-pill">
-                <Avatar
-                  name={session.them.name}
-                  photoUrl={session.them.photoUrl}
-                  uid={session.them.uid}
-                  className="partner-mini-avatar"
-                />
-                <span className="small">{session.them.name}</span>
-              </span>
-            </div>
-          )}
         </div>
       </div>
 
