@@ -3,6 +3,7 @@
   "appName": "Same Moon",
   "webDir": "dist",
   "server": {
+    "url": "https://same-moon-2044f.web.app",
     "androidScheme": "https"
   }
 }
