@@ -543,6 +543,12 @@ export async function sendUserInvite(
     ...(gameTitle ? { gameTitle: String(gameTitle).slice(0, 40) } : {}),
     createdAt: Date.now(),
   });
+  notifyPushRelay({
+    targetUid,
+    title: gameTitle ? `Game invite: ${gameTitle}` : 'New connect request',
+    body: `${safeName} ${gameTitle ? `invited you to play ${gameTitle}` : 'wants to connect'}`,
+    data: { roomCode, gameId: gameId || '', type: 'invite' },
+  });
 }
 
 export function subscribeIncomingInvites(onInvites) {
@@ -641,6 +647,40 @@ export async function saveProfilePhoto(photoUrl, roomCode = '', role = '') {
     }).catch(() => {});
   }
   return safeUrl;
+}
+
+export async function saveFcmToken(token) {
+  const user = await ensureSignedIn();
+  if (!token || typeof token !== 'string') return;
+  await setDoc(
+    doc(db, 'users', user.uid),
+    {
+      fcmToken: token.slice(0, 512),
+      updatedAt: Date.now(),
+    },
+    { merge: true },
+  );
+}
+
+const PUSH_RELAY_URL = import.meta.env.VITE_PUSH_RELAY_URL || '';
+
+export async function notifyPushRelay({ targetUid, title, body, data = {} }) {
+  if (!PUSH_RELAY_URL || !targetUid) return;
+  const user = auth.currentUser;
+  if (!user || targetUid === user.uid) return;
+  try {
+    const idToken = await user.getIdToken();
+    await fetch(PUSH_RELAY_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ targetUid, title, body, data }),
+    });
+  } catch {
+    // Non-fatal: in-app realtime listeners still deliver when online
+  }
 }
 
 export async function dismissIncomingInvite(roomCode) {

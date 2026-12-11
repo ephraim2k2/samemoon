@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1023778220347",
+    "project_id": "same-moon-2044f",
+    "storage_bucket": "same-moon-2044f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1023778220347:android:d6b7117faf09040bca6f1e",
+        "android_client_info": {
+          "package_name": "app.samemoon.connect"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbVdvrZHtOz-5SucncF5eC9ROyGJw9vFM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

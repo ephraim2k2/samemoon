@@ -16,6 +16,7 @@ import {
   joinRoomSeat,
   listUserRooms,
   lookupRoom,
+  notifyPushRelay,
   resetEmailPassword,
   saveUserRoomRef,
   sendCallLogMessage,
@@ -24,6 +25,7 @@ import {
   subscribeIncomingInvites,
   subscribeLatestMessage,
 } from './lib/firebaseSync';
+import { initNativePush } from './lib/nativePush';
 import { sendTurnNotification } from './lib/notify';
 import { auth } from './lib/firebase';
 import { GAMES } from './games/registry';
@@ -176,6 +178,7 @@ export default function App() {
       setIncomingInvites([]);
       return;
     }
+    initNativePush();
     const unsub = subscribeIncomingInvites((list) => {
       setIncomingInvites(list);
     });
@@ -672,6 +675,14 @@ export default function App() {
   const handleStartCall = async (type = 'audio', targetCode = session?.code, partnerName = session?.them?.name) => {
     if (!targetCode || callCtrlRef.current) return;
     callMetaRef.current = { code: targetCode, type, connectedAt: 0 };
+    if (session?.them?.uid && targetCode === session?.code) {
+      notifyPushRelay({
+        targetUid: session.them.uid,
+        title: type === 'video' ? 'Incoming video call' : 'Incoming voice call',
+        body: `${session.me.name} is calling you`,
+        data: { roomCode: targetCode, type: 'call', callType: type },
+      });
+    }
     try {
       const ctrl = await startCallSession({
         roomCode: targetCode,

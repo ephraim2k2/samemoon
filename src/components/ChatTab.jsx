@@ -4,6 +4,7 @@ import { deduplicateRooms, formatLastSeen, other, pretty } from '../lib/helpers'
 import {
   deleteChatMessage,
   listUserRooms,
+  notifyPushRelay,
   reactToChatMessage,
   sendChatMessage,
   subscribeChatMessages,
@@ -305,6 +306,15 @@ export default function ChatTab({ onBack, onOpenFriends, onStartCall, callActive
     setImageData('');
     try {
       await sendChatMessage(activeCode, activeMyName, trimmed, pendingImg);
+      const targetUid = livePartnerUid || (activeCode === session.code ? session.them?.uid : '');
+      if (targetUid) {
+        notifyPushRelay({
+          targetUid,
+          title: activeMyName,
+          body: trimmed || 'Sent a photo',
+          data: { roomCode: activeCode, type: 'chat' },
+        });
+      }
     } catch (err) {
       console.error(err);
       setText(trimmed);

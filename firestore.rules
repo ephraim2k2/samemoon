@@ -82,6 +82,7 @@ service cloud.firestore {
     //   - role: string (optional, 'a' or 'b') - user's player role
     //   - username: string (optional, ^[a-z0-9_]{3,20}$) - user's unique handle
     //   - photoUrl: string (optional, 0..180000 chars, data:image/...) - base64 data URL avatar
+    //   - fcmToken: string (optional, 0..512 chars) - Firebase Cloud Messaging token
     //   - updatedAt: number (required, >= 0) - last update timestamp
     //
     // Subcollection: users/{userId}/rooms/{roomCode}
@@ -331,13 +332,14 @@ service cloud.firestore {
     }
 
     function isValidUser(data) {
-      return hasOnlyAllowedFields(['roomCode', 'role', 'username', 'photoUrl', 'updatedAt']) &&
+      return hasOnlyAllowedFields(['roomCode', 'role', 'username', 'photoUrl', 'fcmToken', 'updatedAt']) &&
              hasRequiredFields(['updatedAt']) &&
              (!('roomCode' in data) || isValidRoomCode(data.roomCode)) &&
              (!('role' in data) || isValidRole(data.role)) &&
              (!('username' in data) || isValidUsername(data.username)) &&
              isValidOptionalString('photoUrl', 0, 180000) &&
              (!('photoUrl' in data) || data.photoUrl == '' || data.photoUrl.matches('^data:image/.*')) &&
+             isValidOptionalString('fcmToken', 0, 512) &&
              data.updatedAt is number &&
              data.updatedAt >= 0;
     }
