@@ -392,18 +392,6 @@ export function HomeScreen({
                 required
               />
             </label>
-            <label>
-              Invite code <span className="dim small">Leave empty to start a new game</span>
-              <input
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                maxLength={14}
-                autoCapitalize="characters"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="e.g. A7K2M-9P4QX"
-              />
-            </label>
             <div className="account-box">
               <p className="small dim">
                 Save an account <span className="dim">(optional — log back in anytime)</span>

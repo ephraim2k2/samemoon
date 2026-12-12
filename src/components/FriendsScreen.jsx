@@ -431,7 +431,7 @@ export function FriendsScreen({ onBack }) {
         </div>
       ) : rooms.length === 0 ? (
         <div className="card">
-          <p className="small dim">No pairings yet — tap Find someone to play or enter a code below.</p>
+          <p className="small dim">No pairings yet — tap Find someone to play or enter a @username above.</p>
         </div>
       ) : (
         <div className="friends-list">
@@ -469,7 +469,7 @@ export function FriendsScreen({ onBack }) {
                   />
                   <div className="friend-info">
                     <span className="friend-name">{label}</span>
-                    <span className="small dim">{pretty(entry.roomCode)}</span>
+                    <span className="small dim">{isCurrent ? 'Active space' : 'Tap to play'}</span>
                   </div>
                 </div>
                 <div className="friend-right">
@@ -518,50 +518,6 @@ export function FriendsScreen({ onBack }) {
           })}
         </div>
       )}
-
-      <form className="card friends-code-card" onSubmit={handlePairNew}>
-        <div className="friends-code-head">
-          <h3>Join with a code</h3>
-          <button
-            type="button"
-            className="section-more-btn"
-            disabled={pairBusy}
-            onClick={async () => {
-              setJoinCode('');
-              setPairBusy(true);
-              try {
-                const code = newCode();
-                const { role, me, them } = await createRoom(code, session.me.name);
-                enterSession(createSession(code, role, me, them));
-                showToast('New space created');
-                onBack();
-              } catch (err) {
-                console.error(err);
-                showToast("Couldn't create room.");
-              } finally {
-                setPairBusy(false);
-              }
-            }}
-          >
-            + New room
-          </button>
-        </div>
-        <div className="friends-code-row">
-          <input
-            value={joinCode}
-            onChange={(e) => setJoinCode(e.target.value)}
-            maxLength={14}
-            autoCapitalize="characters"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="Enter 10-letter code…"
-            aria-label="Invite code"
-          />
-          <button type="submit" className="primary friends-join-btn" disabled={pairBusy || !clean(joinCode)}>
-            {pairBusy ? '…' : 'Join'}
-          </button>
-        </div>
-      </form>
     </div>
   );
 }

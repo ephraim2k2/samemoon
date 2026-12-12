@@ -83,6 +83,69 @@ function createPeerHelpers(pc, onRemoteStream, onState) {
   return { addIceSafe, flushIce };
 }
 
+function createMediaControls({ pc, localStream, type, onLocalStream }) {
+  let currentFacing = 'user';
+
+  const toggleMute = () => {
+    const track = localStream.getAudioTracks()[0];
+    if (!track) return false;
+    track.enabled = !track.enabled;
+    return !track.enabled;
+  };
+
+  const toggleCamera = () => {
+    const track = localStream.getVideoTracks()[0];
+    if (!track) return false;
+    track.enabled = !track.enabled;
+    return !track.enabled;
+  };
+
+  const flipCamera = async () => {
+    if (type !== 'video') return currentFacing;
+    const nextFacing = currentFacing === 'user' ? 'environment' : 'user';
+    const oldTrack = localStream.getVideoTracks()[0] || null;
+    const wasEnabled = oldTrack ? oldTrack.enabled : true;
+
+    // Release active camera first so Android WebView can open the other lens.
+    if (oldTrack) {
+      oldTrack.stop();
+      localStream.removeTrack(oldTrack);
+    }
+
+    let newStream = null;
+    try {
+      newStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { exact: nextFacing }, width: { ideal: 640 }, height: { ideal: 480 } },
+      });
+    } catch {
+      try {
+        newStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: nextFacing, width: { ideal: 640 }, height: { ideal: 480 } },
+        });
+      } catch {
+        return currentFacing;
+      }
+    }
+
+    const newTrack = newStream.getVideoTracks()[0];
+    if (!newTrack) return currentFacing;
+
+    newTrack.enabled = wasEnabled;
+    localStream.addTrack(newTrack);
+
+    const videoSender = pc.getSenders().find((s) => s.track?.kind === 'video' || !s.track);
+    if (videoSender) {
+      await videoSender.replaceTrack(newTrack).catch(() => {});
+    }
+
+    currentFacing = nextFacing;
+    onLocalStream?.(new MediaStream(localStream.getTracks()));
+    return currentFacing;
+  };
+
+  return { toggleMute, toggleCamera, flipCamera };
+}
+
 export async function startCallSession({
   roomCode,
   myName,
@@ -174,21 +237,14 @@ export async function startCallSession({
     onEnded?.('ended');
   };
 
-  const toggleMute = () => {
-    const track = localStream.getAudioTracks()[0];
-    if (!track) return false;
-    track.enabled = !track.enabled;
-    return !track.enabled;
-  };
+  const { toggleMute, toggleCamera, flipCamera } = createMediaControls({
+    pc,
+    localStream,
+    type,
+    onLocalStream,
+  });
 
-  const toggleCamera = () => {
-    const track = localStream.getVideoTracks()[0];
-    if (!track) return false;
-    track.enabled = !track.enabled;
-    return !track.enabled;
-  };
-
-  return { callId: callRef.id, hangup, toggleMute, toggleCamera };
+  return { callId: callRef.id, hangup, toggleMute, toggleCamera, flipCamera };
 }
 
 export async function answerCallSession({
@@ -277,21 +333,14 @@ export async function answerCallSession({
     onEnded?.('ended');
   };
 
-  const toggleMute = () => {
-    const track = localStream.getAudioTracks()[0];
-    if (!track) return false;
-    track.enabled = !track.enabled;
-    return !track.enabled;
-  };
+  const { toggleMute, toggleCamera, flipCamera } = createMediaControls({
+    pc,
+    localStream,
+    type,
+    onLocalStream,
+  });
 
-  const toggleCamera = () => {
-    const track = localStream.getVideoTracks()[0];
-    if (!track) return false;
-    track.enabled = !track.enabled;
-    return !track.enabled;
-  };
-
-  return { callId, hangup, toggleMute, toggleCamera };
+  return { callId, hangup, toggleMute, toggleCamera, flipCamera };
 }
 
 export async function declineCall(roomCode, callId) {

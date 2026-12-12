@@ -782,7 +782,14 @@ export default function App() {
         myName: session.me.name,
         type,
         onLocalStream: (localStream) =>
-          setCallSession((prev) => ({ ...(prev || {}), type, partnerName: partnerName || 'Partner', localStream })),
+          setCallSession((prev) => ({
+            ...(prev || {}),
+            type,
+            partnerName: partnerName || 'Partner',
+            partnerUid: pushUid,
+            partnerPhotoUrl: targetCode === session?.code ? session?.them?.photoUrl || '' : '',
+            localStream,
+          })),
         onRemoteStream: (remoteStream) =>
           setCallSession((prev) => ({ ...(prev || {}), remoteStream })),
         onState: (state) => {
@@ -798,7 +805,15 @@ export default function App() {
         },
       });
       callCtrlRef.current = ctrl;
-      setCallSession((prev) => ({ ...(prev || {}), callId: ctrl.callId, type, partnerName: partnerName || 'Partner', state: 'ringing' }));
+      setCallSession((prev) => ({
+        ...(prev || {}),
+        callId: ctrl.callId,
+        type,
+        partnerName: partnerName || 'Partner',
+        partnerUid: pushUid,
+        partnerPhotoUrl: targetCode === session?.code ? session?.them?.photoUrl || '' : '',
+        state: 'ringing',
+      }));
     } catch (err) {
       callMetaRef.current = null;
       console.error(err);
@@ -819,7 +834,14 @@ export default function App() {
         callId: call.id,
         type: call.type,
         onLocalStream: (localStream) =>
-          setCallSession((prev) => ({ ...(prev || {}), callId: call.id, type: call.type, partnerName: call.callerName || 'Partner', localStream })),
+          setCallSession((prev) => ({
+            ...(prev || {}),
+            callId: call.id,
+            type: call.type,
+            partnerName: call.callerName || 'Partner',
+            partnerUid: call.callerUid || '',
+            localStream,
+          })),
         onRemoteStream: (remoteStream) =>
           setCallSession((prev) => ({ ...(prev || {}), remoteStream })),
         onState: (state) => {
@@ -966,6 +988,7 @@ export default function App() {
             onHangup={handleHangupCall}
             onToggleMute={() => callCtrlRef.current?.toggleMute?.() ?? false}
             onToggleCamera={() => callCtrlRef.current?.toggleCamera?.() ?? false}
+            onFlipCamera={() => callCtrlRef.current?.flipCamera?.()}
           />
 
           <GameInviteModal
