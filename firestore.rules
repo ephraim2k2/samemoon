@@ -13,7 +13,7 @@ service cloud.firestore {
     //   - code: string (required, immutable, must equal roomCode)
     //   - memberUids: list<string> (required, 1..2 unique UIDs; creator only on create, append-only on update)
     //   - createdAt: number (required, immutable, > 0)
-    //   - activeGame: string (optional) - '' or one of ['ttt', 'memory', 'lies', 'dare', 'chat', 'us']
+    //   - activeGame: string (optional) - '' or one of ['ttt', 'memory', 'whot', 'lies', 'dare', 'chat', 'us']
     //   - activeGameBy: string (optional, 1..20 chars) - display name of player who opened it
     //   - activeGameAt: number (optional, >= 0) - timestamp when opened
     //
@@ -43,6 +43,7 @@ service cloud.firestore {
     //   - chatSeenAt: number (optional, >= 0) - timestamp when player last viewed chat
     //   - ttt: map (optional) - { round: number >= 0, moves: list (<= 9 items), wins: number >= 0 }
     //   - memory: map (optional) - { round: number >= 0, turns: list (<= 60 items) }
+    //   - whot: map (optional) - { round: number >= 0, moves: list (<= 250 items), wins: number >= 0 }
     //
     // Subcollection: rooms/{roomCode}/messages
     // Document ID: {msgId}
@@ -268,7 +269,7 @@ service cloud.firestore {
                data.memberUids[0] != data.memberUids[1])) &&
              (!('activeGame' in data) ||
               (data.activeGame is string &&
-               data.activeGame in ['', 'ttt', 'memory', 'lies', 'dare', 'chat', 'us'])) &&
+               data.activeGame in ['', 'ttt', 'memory', 'whot', 'lies', 'dare', 'chat', 'us'])) &&
              isValidOptionalString('activeGameBy', 1, 20) &&
              isValidOptionalNumber('activeGameAt', 0);
     }
@@ -279,7 +280,7 @@ service cloud.firestore {
                'guess', 'wave', 'lies', 'dare', 'nudge',
                'heartsTotal', 'streakDays', 'lastActiveDate',
                'nextMeetDate', 'nextMeetAt', 'pingNote', 'notes', 'favorites',
-               'lastSeenAt', 'chatSeenAt', 'ttt', 'memory'
+               'lastSeenAt', 'chatSeenAt', 'ttt', 'memory', 'whot'
              ]) &&
              hasRequiredFields([
                'uid', 'name', 'rev', 'guess', 'wave', 'lies', 'dare', 'nudge'
@@ -329,7 +330,17 @@ service cloud.firestore {
                data.memory.round is number &&
                data.memory.round >= 0 &&
                data.memory.turns is list &&
-               data.memory.turns.size() <= 60));
+               data.memory.turns.size() <= 60)) &&
+             (!('whot' in data) ||
+              (data.whot is map &&
+               data.whot.keys().hasOnly(['round', 'moves', 'wins']) &&
+               data.whot.keys().hasAll(['round', 'moves', 'wins']) &&
+               data.whot.round is number &&
+               data.whot.round >= 0 &&
+               data.whot.moves is list &&
+               data.whot.moves.size() <= 250 &&
+               data.whot.wins is number &&
+               data.whot.wins >= 0));
     }
 
     function isValidUser(data) {

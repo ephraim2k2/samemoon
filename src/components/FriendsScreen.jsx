@@ -291,8 +291,12 @@ export function FriendsScreen({ onBack }) {
         showToast('That invite has expired.');
         return;
       }
-      const targetRole = found.b ? 'a' : 'b';
-      const me = await joinRoomSeat(inv.roomCode, targetRole, session.me.name, null);
+      const myUid = auth.currentUser?.uid;
+      const mine = ['a', 'b'].find((r) => found[r] && found[r].uid === myUid);
+      const targetRole = mine || (found.b ? 'a' : 'b');
+      const me = mine
+        ? migrateRecord(found[mine])
+        : await joinRoomSeat(inv.roomCode, targetRole, session.me.name, null);
       await saveUserRoomRef(
         inv.roomCode,
         targetRole,

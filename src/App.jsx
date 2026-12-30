@@ -86,6 +86,13 @@ const PROMO_SLIDES = [
 ];
 
 const TAB_ICONS = {
+  whot: (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="7" y="3" width="12" height="16" rx="2.5" />
+      <path d="M5 7v11a2.5 2.5 0 0 0 2.5 2.5H15" strokeOpacity="0.55" />
+      <path d="M13 8.2l1.1 2.2 2.4.35-1.75 1.7.41 2.4L13 13.7l-2.16 1.15.41-2.4-1.75-1.7 2.4-.35L13 8.2z" fill="currentColor" stroke="none" />
+    </svg>
+  ),
   ttt: (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M5 5l5 5M10 5l-5 5" />

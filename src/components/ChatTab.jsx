@@ -210,8 +210,20 @@ export default function ChatTab({ onBack, onOpenFriends, onStartCall, callActive
     });
     const unsubPlayers = subscribeRoomPlayers(activeCode, (players) => {
       if (!active) return;
-      const meRec = players[activeRole];
-      const themRec = players[other(activeRole)];
+      const resolvedRole =
+        players.a?.uid === myUid
+          ? 'a'
+          : players.b?.uid === myUid
+            ? 'b'
+            : activeRole;
+      if (resolvedRole !== activeRole) {
+        setChatTarget((prev) =>
+          prev.roomCode === activeCode ? { ...prev, role: resolvedRole } : prev,
+        );
+      }
+      const meRec = players[resolvedRole];
+      const rawThem = players[other(resolvedRole)];
+      const themRec = rawThem && rawThem.uid !== myUid ? rawThem : null;
       if (meRec?.chatSeenAt && meRec.chatSeenAt > lastMarkedRef.current) {
         lastMarkedRef.current = meRec.chatSeenAt;
       }
@@ -330,7 +342,7 @@ export default function ChatTab({ onBack, onOpenFriends, onStartCall, callActive
     try {
       await sendChatMessage(activeCode, activeMyName, trimmed, pendingImg, pendingReply);
       const targetUid = livePartnerUid || (activeCode === session.code ? session.them?.uid : '');
-      if (targetUid) {
+      if (targetUid && targetUid !== myUid) {
         notifyPushRelay({
           targetUid,
           title: activeMyName,

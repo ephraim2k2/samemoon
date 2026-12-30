@@ -3717,6 +3717,16 @@ body {
   padding: 16px 15px;
 }
 
+.hub-card--whot {
+  background: var(--hub-ttt-bg);
+  border-color: var(--hub-ttt-bd);
+}
+.hub-card--whot .hub-icon {
+  background: linear-gradient(135deg, #9333ea, #6d28d9);
+  border-color: transparent;
+  color: #ffffff;
+}
+
 .hub-card--ttt {
   background: var(--hub-ttt-bg);
   border-color: var(--hub-ttt-bd);
@@ -5719,4 +5729,275 @@ textarea,
   justify-content: center;
   overflow: hidden;
   border: 2px solid rgba(255, 255, 255, 0.28);
+}
+
+/* ===== Whot Card Game ===== */
+.whot-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.whot-opponent-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 36px;
+}
+
+.whot-opponent-fan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.whot-mini-back {
+  width: 24px;
+  height: 34px;
+  border-radius: 6px;
+  background: linear-gradient(145deg, #4c1d95, #240d5c);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  margin-left: -8px;
+}
+
+.whot-mini-back:first-child {
+  margin-left: 0;
+}
+
+.whot-last-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.16);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.whot-table {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 14px 10px;
+  border-radius: 18px;
+  background: rgba(103, 65, 255, 0.06);
+  border: 1px solid var(--line);
+}
+
+.whot-market-pile {
+  width: 82px;
+  height: 114px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  background: linear-gradient(150deg, #3b1782 0%, #1c0b45 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px;
+  opacity: 0.75;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.whot-market-pile.playable {
+  opacity: 1;
+  cursor: pointer;
+  border-color: #a78bfa;
+}
+
+.whot-market-pile.playable:active {
+  transform: scale(0.96);
+}
+
+.whot-back-logo {
+  font-size: 0.9rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.whot-pile-count {
+  font-size: 0.68rem;
+  opacity: 0.85;
+}
+
+.whot-play-pile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.whot-active-shape {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.whot-card {
+  position: relative;
+  width: 74px;
+  height: 106px;
+  flex: none;
+  border-radius: 12px;
+  border: 1.5px solid #d8d3eb;
+  background: #ffffff;
+  color: #24124d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  opacity: 0.62;
+  transition: transform 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
+}
+
+.whot-card.top-card {
+  width: 82px;
+  height: 114px;
+  opacity: 1;
+}
+
+.whot-card.playable {
+  opacity: 1;
+  cursor: pointer;
+  border-color: #7c3aed;
+}
+
+.whot-card.playable:hover {
+  transform: translateY(-4px);
+}
+
+.whot-card.shape-circle { color: #7c3aed; }
+.whot-card.shape-triangle { color: #059669; }
+.whot-card.shape-cross { color: #dc2626; }
+.whot-card.shape-square { color: #2563eb; }
+.whot-card.shape-star { color: #d97706; }
+.whot-card.wild {
+  background: linear-gradient(155deg, #2e1065 0%, #5b21b6 100%);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.whot-corner {
+  position: absolute;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.whot-corner.top {
+  top: 6px;
+  left: 7px;
+}
+
+.whot-corner.bottom {
+  bottom: 6px;
+  right: 7px;
+  transform: rotate(180deg);
+}
+
+.whot-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.whot-symbol {
+  font-size: 1.65rem;
+  line-height: 1;
+}
+
+.whot-badge {
+  font-size: 0.56rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.whot-last-action {
+  text-align: center;
+  margin: 0;
+}
+
+.whot-hand-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.whot-hand {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 2px 4px;
+}
+
+.whot-wish-box {
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+.whot-wish-title {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.whot-wish-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.whot-wish-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.whot-wish-btn.shape-circle { color: #7c3aed; }
+.whot-wish-btn.shape-triangle { color: #059669; }
+.whot-wish-btn.shape-cross { color: #dc2626; }
+.whot-wish-btn.shape-square { color: #2563eb; }
+.whot-wish-btn.shape-star { color: #d97706; }
+
+@media (max-width: 400px) {
+  .whot-card {
+    width: 64px;
+    height: 94px;
+  }
+  .whot-card.top-card,
+  .whot-market-pile {
+    width: 74px;
+    height: 104px;
+  }
+  .whot-symbol {
+    font-size: 1.4rem;
+  }
 }

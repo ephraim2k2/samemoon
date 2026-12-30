@@ -1,14 +1,23 @@
 import { lazy } from 'react';
 import { tttState } from '../lib/ttt';
 import { memoryState } from '../lib/memory';
+import { whotState } from '../lib/whot';
 
 const TicTacToe = lazy(() => import('../components/TicTacToe'));
 const MemoryGame = lazy(() => import('../components/MemoryGame'));
+const WhotGame = lazy(() => import('../components/WhotGame'));
 const LiesGame = lazy(() => import('../components/LiesGame'));
 const DareGame = lazy(() => import('../components/DareGame'));
 const UsTab = lazy(() => import('../components/UsTab'));
 
 export const GAMES = [
+  {
+    id: 'whot',
+    label: 'Whot',
+    description: 'Classic Nigerian card game',
+    Component: WhotGame,
+    getBadgeCount: (session) => (session?.them && whotState(session).myTurn ? 1 : 0),
+  },
   {
     id: 'ttt',
     label: 'X & O',

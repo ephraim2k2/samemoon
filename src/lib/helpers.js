@@ -121,6 +121,7 @@ export function migrateRecord(r) {
     ...(typeof r.chatSeenAt === 'number' ? { chatSeenAt: r.chatSeenAt } : {}),
     ...(r.ttt && typeof r.ttt === 'object' ? { ttt: r.ttt } : {}),
     ...(r.memory && typeof r.memory === 'object' ? { memory: r.memory } : {}),
+    ...(r.whot && typeof r.whot === 'object' ? { whot: r.whot } : {}),
     ...(typeof r.photoUrl === 'string' && r.photoUrl.length > 0 ? { photoUrl: r.photoUrl } : {}),
   };
 }

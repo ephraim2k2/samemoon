@@ -109,40 +109,57 @@ export async function listUserRooms() {
   return Promise.all(
     list.map(async (entry) => {
       if (!entry?.roomCode) return entry;
-      let partnerUid = entry.partnerUid || '';
-      let partnerName = entry.partnerName || '';
-      let partnerPhotoUrl = entry.partnerPhotoUrl || '';
+      let role = entry.role || '';
+      let partnerUid = entry.partnerUid === user.uid ? '' : entry.partnerUid || '';
+      let partnerName = entry.partnerUid === user.uid ? '' : entry.partnerName || '';
+      let partnerPhotoUrl = entry.partnerUid === user.uid ? '' : entry.partnerPhotoUrl || '';
 
-      if (!partnerUid && entry.role) {
+      if (!partnerUid || !role || entry.partnerUid === user.uid) {
         try {
-          const pSnap = await getDoc(
-            doc(db, 'rooms', entry.roomCode, 'players', other(entry.role)),
+          const playersSnap = await getDocs(
+            collection(db, 'rooms', entry.roomCode, 'players'),
           );
-          if (pSnap.exists()) {
-            const p = pSnap.data();
+          const seats = {};
+          playersSnap.forEach((d) => {
+            if (d.id === 'a' || d.id === 'b') seats[d.id] = d.data();
+          });
+          const mySeat =
+            seats.a?.uid === user.uid
+              ? 'a'
+              : seats.b?.uid === user.uid
+                ? 'b'
+                : role;
+          if (mySeat) role = mySeat;
+          const partnerSeat = mySeat ? other(mySeat) : '';
+          const p = partnerSeat ? seats[partnerSeat] : null;
+          if (p && p.uid !== user.uid) {
             if (p.uid) partnerUid = p.uid;
-            if (!partnerName && p.name) partnerName = p.name;
-            if (!partnerPhotoUrl && p.photoUrl) partnerPhotoUrl = p.photoUrl;
+            if (p.name) partnerName = p.name;
+            if (p.photoUrl) partnerPhotoUrl = p.photoUrl;
           }
         } catch {
           // Room may no longer exist or be inaccessible
         }
       }
 
-      if (partnerUid) {
+      if (partnerUid && partnerUid !== user.uid) {
         const latestAvatar = await getUserAvatar(partnerUid);
         if (latestAvatar) partnerPhotoUrl = latestAvatar;
       }
 
       if (
+        (role && role !== entry.role) ||
         (partnerUid && partnerUid !== entry.partnerUid) ||
-        (partnerPhotoUrl && partnerPhotoUrl !== entry.partnerPhotoUrl)
+        (partnerName && partnerName !== entry.partnerName) ||
+        (partnerPhotoUrl && partnerPhotoUrl !== entry.partnerPhotoUrl) ||
+        entry.partnerUid === user.uid
       ) {
         setDoc(
           doc(db, 'users', user.uid, 'rooms', entry.roomCode),
           {
-            ...(partnerUid ? { partnerUid } : {}),
-            ...(partnerName ? { partnerName } : {}),
+            ...(role ? { role } : {}),
+            ...(partnerUid ? { partnerUid } : { partnerUid: deleteField() }),
+            ...(partnerName ? { partnerName } : { partnerName: deleteField() }),
             ...(partnerPhotoUrl ? { partnerPhotoUrl } : {}),
           },
           { merge: true },
@@ -151,8 +168,9 @@ export async function listUserRooms() {
 
       return {
         ...entry,
-        ...(partnerUid ? { partnerUid } : {}),
-        ...(partnerName ? { partnerName } : {}),
+        ...(role ? { role } : {}),
+        partnerUid,
+        partnerName,
         ...(partnerPhotoUrl ? { partnerPhotoUrl } : {}),
       };
     }),
